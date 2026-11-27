@@ -1,0 +1,302 @@
+[
+  {
+    "id": "dq_001",
+    "questionHi": "झारखंड में 'जनजातीय गौरव दिवस' किस तिथि को मनाया जाता है?",
+    "questionEn": "On which date is 'Janjatiya Gaurav Diwas' celebrated honoring Bhagwan Birsa Munda?",
+    "optionsHi": [
+      "30 जून",
+      "15 नवंबर",
+      "9 अगस्त",
+      "26 जनवरी"
+    ],
+    "optionsEn": [
+      "30 June",
+      "15 November",
+      "9 August",
+      "26 January"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "15 नवंबर (भगवान बिरसा मुंडा जयंती व झारखंड स्थापना दिवस) को पूरे देश में जनजातीय गौरव दिवस के रूप में मनाया जाता है।",
+    "explanationEn": "15 November—Birsa Munda's birth anniversary and Jharkhand Foundation Day—is celebrated nationwide as Janjatiya Gaurav Diwas.",
+    "subject": "history",
+    "topic": "History",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-21",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_002",
+    "questionHi": "झारखंड की एकमात्र नदी कौन-सी है जो स्वतंत्र रूप से बंगाल की खाड़ी में मिलती है?",
+    "questionEn": "Which is the only river in Jharkhand that drains independently into the Bay of Bengal?",
+    "optionsHi": [
+      "दामोदर",
+      "स्वर्णरेखा",
+      "उत्तरी कोयल",
+      "मयूराक्षी"
+    ],
+    "optionsEn": [
+      "Damodar",
+      "Subarnarekha",
+      "North Koel",
+      "Mayurakshi"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "राँची के नगड़ी से निकलने वाली स्वर्णरेखा नदी झारखंड, पश्चिम बंगाल और ओडिशा से बहते हुए सीधे बंगाल की खाड़ी में गिरती है।",
+    "explanationEn": "Originating at Nagri near Ranchi, the Subarnarekha flows directly into the Bay of Bengal without joining the Ganga basin.",
+    "subject": "geography",
+    "topic": "Geography",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-21",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_003",
+    "questionHi": "झारखंड के नए राजकीय प्रतीक चिह्न में कुल कितने पलाश के फूल दर्शाए गए हैं?",
+    "questionEn": "How many Palash flowers are depicted in Jharkhand's redesigned State Emblem?",
+    "optionsHi": [
+      "18",
+      "24",
+      "32",
+      "48"
+    ],
+    "optionsEn": [
+      "18",
+      "24",
+      "32",
+      "48"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "नए राजकीय चिह्न में झारखंड के 24 जिलों का प्रतिनिधित्व करने वाले 24 पलाश के फूल और 24 हाथी अंकित हैं।",
+    "explanationEn": "The State Emblem features 24 Palash blossoms and 24 elephants symbolizing Jharkhand's 24 districts.",
+    "subject": "current_affairs",
+    "topic": "Current_Affairs",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-21",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_004",
+    "questionHi": "झारखंड के किस जिले में 'उधवा झील पक्षी विहार' (एकमात्र पक्षी अभयारण्य) स्थित है?",
+    "questionEn": "In which district of Jharkhand is Udhwa Lake Bird Sanctuary located?",
+    "optionsHi": [
+      "साहिबगंज",
+      "हजारीबाग",
+      "धनबाद",
+      "लातेहार"
+    ],
+    "optionsEn": [
+      "Sahibganj",
+      "Hazaribagh",
+      "Dhanbad",
+      "Latehar"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "साहिबगंज जिले में 1991 में स्थापित उधवा झील पक्षी विहार (पठौड़ा व बरहेल झील) झारखंड का एकमात्र पक्षी अभयारण्य है।",
+    "explanationEn": "Established in 1991 in Sahibganj district, Udhwa Lake Bird Sanctuary is Jharkhand's sole bird sanctuary.",
+    "subject": "geography",
+    "topic": "Geography",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-21",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_005",
+    "questionHi": "झारखंड विधानसभा में अनुसूचित जनजाति (ST) के लिए कितनी सीटें आरक्षित हैं?",
+    "questionEn": "How many seats are reserved for Scheduled Tribes (ST) in the Jharkhand Legislative Assembly?",
+    "optionsHi": [
+      "9",
+      "14",
+      "28",
+      "32"
+    ],
+    "optionsEn": [
+      "9",
+      "14",
+      "28",
+      "32"
+    ],
+    "correctIndex": 2,
+    "explanationHi": "81 निर्वाचित सीटों में से 28 सीटें ST, 9 सीटें SC तथा 44 सीटें सामान्य वर्ग के लिए हैं।",
+    "explanationEn": "Out of 81 elected seats in the Jharkhand Assembly, 28 are reserved for ST, 9 for SC, and 44 are unreserved.",
+    "subject": "polity",
+    "topic": "Polity",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-21",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_006",
+    "questionHi": "झारखंड का कौन-सा जलप्रपात 'गौतमधारा' के नाम से भी प्रसिद्ध है?",
+    "questionEn": "Which waterfall in Jharkhand is also popularly called 'Gautamdhara'?",
+    "optionsHi": [
+      "हुंडरू",
+      "दशम",
+      "जोन्हा",
+      "सीता"
+    ],
+    "optionsEn": [
+      "Hundru",
+      "Dassam",
+      "Jonha",
+      "Sita"
+    ],
+    "correctIndex": 2,
+    "explanationHi": "राँची जिले में राढ़ू नदी पर स्थित जोन्हा जलप्रपात को भगवान बुद्ध की स्मृति में गौतमधारा भी कहा जाता है।",
+    "explanationEn": "Jonha Falls on the Raru River in Ranchi is also known as Gautamdhara due to its Buddhist shrine nearby.",
+    "subject": "geography",
+    "topic": "Geography",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-20",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_007",
+    "questionHi": "झारखंड के किस जिले में एशिया की प्रसिद्ध 'सारंडा वन' (700 पहाड़ियों की भूमि) फैली हुई है?",
+    "questionEn": "Asia's renowned Saranda Forest ('Land of 700 Hills') lies in which district?",
+    "optionsHi": [
+      "पूर्वी सिंहभूम",
+      "पश्चिमी सिंहभूम",
+      "चतरा",
+      "गुमला"
+    ],
+    "optionsEn": [
+      "East Singhbhum",
+      "West Singhbhum",
+      "Chatra",
+      "Gumla"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "पश्चिमी सिंहभूम जिले में स्थित सारंडा वन एशिया का सबसे घना साल वन है और समृद्ध लौह अयस्क क्षेत्र भी है।",
+    "explanationEn": "Located in West Singhbhum, Saranda is Asia's largest Sal forest and home to rich iron ore reserves.",
+    "subject": "districts",
+    "topic": "Districts",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-20",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_008",
+    "questionHi": "झारखंड में 'फूलों झानो आशीर्वाद योजना' किस उद्देश्य से प्रारंभ की गई थी?",
+    "questionEn": "What is the goal of Jharkhand's 'Phulo Jhano Ashirwad Yojana'?",
+    "optionsHi": [
+      "किसानों को ट्रैक्टर अनुदान",
+      "हड़िया-दारू निर्माण से जुड़ी महिलाओं को सम्मानजनक आजीविका देना",
+      "स्कूली छात्रों को लैपटॉप देना",
+      "सौर ऊर्जा पंप लगाना"
+    ],
+    "optionsEn": [
+      "Tractor subsidy for farmers",
+      "Providing dignified livelihood alternatives to women in country-liquor trade",
+      "Free laptops for students",
+      "Solar pump installation"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "सिदो-कान्हू की वीर बहनों फूलों और झानो के नाम पर शुरू इस योजना से ग्रामीण महिलाओं को ब्याज-मुक्त ऋण व वैकल्पिक रोजगार दिया जाता है।",
+    "explanationEn": "Named after Santhal Hul heroines Phulo and Jhano, the scheme empowers women with interest-free livelihood credit and training.",
+    "subject": "current_affairs",
+    "topic": "Current_Affairs",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-20",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_009",
+    "questionHi": "झारखंड में 'बिरसा जैविक उद्यान' (Birsa Zoological Park) कहाँ स्थित है?",
+    "questionEn": "Where is the Birsa Zoological Park situated in Jharkhand?",
+    "optionsHi": [
+      "ओरमांझी (राँची)",
+      "जमशेदपुर",
+      "धनबाद",
+      "बोकारो"
+    ],
+    "optionsEn": [
+      "Ormanjhi (Ranchi)",
+      "Jamshedpur",
+      "Dhanbad",
+      "Bokaro"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "भगवान बिरसा जैविक उद्यान राँची के ओरमांझी में सफी नदी के किनारे 1994 में स्थापित किया गया था।",
+    "explanationEn": "Bhagwan Birsa Biological Park was established in 1994 at Ormanjhi near Ranchi along the Sapahi River.",
+    "subject": "geography",
+    "topic": "Geography",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-19",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "dq_010",
+    "questionHi": "झारखंड के किस शहर में प्रसिद्ध 'जुबली पार्क' स्थित है?",
+    "questionEn": "In which city of Jharkhand is the famous Jubilee Park located?",
+    "optionsHi": [
+      "राँची",
+      "जमशेदपुर",
+      "बोकारो",
+      "देवघर"
+    ],
+    "optionsEn": [
+      "Ranchi",
+      "Jamshedpur",
+      "Bokaro",
+      "Deoghar"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "टाटा स्टील के स्वर्ण जयंती वर्ष (1958) में मैसूर के वृंदावन गार्डन की तर्ज पर जमशेदपुर में जुबली पार्क बनाया गया था।",
+    "explanationEn": "Modeled after Mysore's Brindavan Gardens, Jubilee Park was gifted to Jamshedpur by Tata Steel in 1958.",
+    "subject": "districts",
+    "topic": "Districts",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC / JSSC",
+    "section": "daily_question",
+    "examType": null,
+    "examName": null,
+    "examYear": null,
+    "questionDate": "2026-11-19",
+    "status": "ACTIVE"
+  }
+]

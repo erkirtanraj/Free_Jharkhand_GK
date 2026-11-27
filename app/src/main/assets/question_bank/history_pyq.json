@@ -1,0 +1,542 @@
+[
+  {
+    "id": "pyq_001",
+    "questionHi": "[JPSC PYQ] झारखंड का राजकीय वृक्ष, राजकीय पुष्प, राजकीय पशु और राजकीय पक्षी क्रमशः कौन-से हैं?",
+    "questionEn": "[JPSC PYQ] Which are Jharkhand's official State Tree, Flower, Animal, and Bird respectively?",
+    "optionsHi": [
+      "साल, पलाश, हाथी, कोयल",
+      "बरगद, कमल, बाघ, मोर",
+      "पीपल, गेंदा, हिरण, तोता",
+      "सागौन, गुलाब, भालू, गौरैया"
+    ],
+    "optionsEn": [
+      "Sal, Palash, Elephant, Asian Koel",
+      "Banyan, Lotus, Tiger, Peacock",
+      "Peepal, Marigold, Deer, Parrot",
+      "Teak, Rose, Bear, Sparrow"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "झारखंड के राजकीय प्रतीक: वृक्ष—साल (Shorea robusta), पुष्प—पलाश (Butea monosperma), पशु—भारतीय हाथी, तथा पक्षी—कोयल (Eudynamys scolopaceus)।",
+    "explanationEn": "Jharkhand's state symbols are Sal (tree), Palash / Flame of the Forest (flower), Indian Elephant (animal), and Asian Koel (bird).",
+    "subject": "history",
+    "topic": "JPSC PYQ (2024)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC PYQ",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_002",
+    "questionHi": "[JPSC PYQ] मुंडा मानकी शासन व्यवस्था को किस अंग्रेज अधिकारी ने 1837 में आधिकारिक मान्यता दी थी?",
+    "questionEn": "[JPSC PYQ] Which British officer formally recognized the Munda-Manki traditional governance system in 1837?",
+    "optionsHi": [
+      "थॉमस विल्किंसन",
+      "लॉर्ड डलहौजी",
+      "ऑगस्टस क्लीवलैंड",
+      "एडवर्ड डाल्टन"
+    ],
+    "optionsEn": [
+      "Thomas Wilkinson",
+      "Lord Dalhousie",
+      "Augustus Cleveland",
+      "Edward Dalton"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "कोल्हान क्षेत्र की हो जनजाति की पारंपरिक मुंडा-मानकी व्यवस्था को 1837 में कैप्टन थॉमस विल्किंसन द्वारा 'विल्किंसन रूल्स' के तहत मान्यता दी गई थी।",
+    "explanationEn": "Captain Thomas Wilkinson officially recognized the traditional Munda-Manki governance of Kolhan under the Wilkinson's Rules of 1837.",
+    "subject": "history",
+    "topic": "JPSC PYQ (2021)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC PYQ",
+    "examYear": "2021",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_003",
+    "questionHi": "[JSSC PYQ] 'पड़हा पंचायत शासन व्यवस्था' मुख्य रूप से झारखंड की किस जनजाति से संबंधित है?",
+    "questionEn": "[JSSC PYQ] The 'Parha Panchayat' traditional governance system belongs to which tribe of Jharkhand?",
+    "optionsHi": [
+      "संथाल",
+      "उराँव",
+      "खड़िया",
+      "बिरहोर"
+    ],
+    "optionsEn": [
+      "Santhal",
+      "Oraon",
+      "Kharia",
+      "Birhor"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "उराँव जनजाति में ग्राम प्रधान को 'महतो', धार्मिक प्रधान को 'पाहन' तथा कई गाँवों के संघ को 'पड़हा' कहा जाता है, जिसका प्रमुख 'पड़हा राजा' होता है।",
+    "explanationEn": "In the Oraon tribe's Parha Panchayat system, the village head is Mahto, the religious head is Pahan, and the confederation of villages is headed by the Parha Raja.",
+    "subject": "history",
+    "topic": "JSSC PYQ (2023)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JSSC PYQ",
+    "examYear": "2023",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_004",
+    "questionHi": "[JPSC PYQ] 'मांझी परगना शासन व्यवस्था' किस जनजाति की पारंपरिक प्रशासनिक प्रणाली है?",
+    "questionEn": "[JPSC PYQ] 'Manjhi Pargana' is the traditional self-governance system of which tribe?",
+    "optionsHi": [
+      "मुंडा",
+      "संथाल",
+      "हो",
+      "चेरो"
+    ],
+    "optionsEn": [
+      "Munda",
+      "Santhal",
+      "Ho",
+      "Chero"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "संथाल जनजाति ने यह व्यवस्था सौरिया पहाड़िया से ग्रहण की। इसमें ग्राम प्रमुख 'मांझी', 5–8 गाँवों का प्रमुख 'देश मांझी' और 15–20 गाँवों का प्रमुख 'परगनैत' होता है।",
+    "explanationEn": "The Santhal Manjhi Pargana system features the Manjhi (village head), Desh Manjhi (5–8 villages), and Parganait (15–20 villages).",
+    "subject": "history",
+    "topic": "JPSC PYQ (2021)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC PYQ",
+    "examYear": "2021",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_005",
+    "questionHi": "[JSSC PYQ] भारत के किस एकमात्र खिलाड़ी ने 1928 के एम्सटर्डम ओलंपिक में भारतीय हॉकी टीम की कप्तानी कर स्वर्ण पदक जीता और वे झारखंड के थे?",
+    "questionEn": "[JSSC PYQ] Which iconic leader from Jharkhand captained the Indian Hockey team to Olympic Gold in 1928 (Amsterdam)?",
+    "optionsHi": [
+      "जयपाल सिंह मुंडा",
+      "सिल्वानुस डुंगडुंग",
+      "माइकल किंडो",
+      "मनोहर टोपनो"
+    ],
+    "optionsEn": [
+      "Jaipal Singh Munda",
+      "Sylvanus Dungdung",
+      "Michael Kindo",
+      "Manohar Topno"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "खूँटी जिले के टकरा गाँव में जन्मे जयपाल सिंह मुंडा (मरांग गोमके) की कप्तानी में भारत ने 1928 में पहला ओलंपिक हॉकी स्वर्ण पदक जीता था। वे संविधान सभा के सदस्य भी रहे।",
+    "explanationEn": "Born in Takra (Khunti), Marang Gomke Jaipal Singh Munda captained India to its maiden Olympic hockey gold in 1928 and later served in India's Constituent Assembly.",
+    "subject": "history",
+    "topic": "JSSC PYQ (2022)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JSSC PYQ",
+    "examYear": "2022",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_006",
+    "questionHi": "[JPSC PYQ] 'ढोकलो सोहोर' (Dhoklo Sohor) शासन व्यवस्था झारखंड की किस जनजाति से संबंधित है?",
+    "questionEn": "[JPSC PYQ] The 'Dhoklo Sohor' traditional governance system is practiced by which tribe?",
+    "optionsHi": [
+      "खड़िया",
+      "संथाल",
+      "मुंडा",
+      "असुर"
+    ],
+    "optionsEn": [
+      "Kharia",
+      "Santhal",
+      "Munda",
+      "Asur"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "खड़िया जनजाति की पारंपरिक व्यवस्था को 'ढोकलो सोहोर' कहते हैं। 'ढोकलो' का अर्थ बैठक और 'सोहोर' का अर्थ अध्यक्ष होता है।",
+    "explanationEn": "Dhoklo Sohor is the traditional administrative council of the Kharia tribe, where 'Dhoklo' means assembly and 'Sohor' means chairperson.",
+    "subject": "history",
+    "topic": "JPSC PYQ (2024)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC PYQ",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_007",
+    "questionHi": "[JSSC PYQ] 'बिरसा कृषि विश्वविद्यालय' (BAU), कांके (राँची) की स्थापना किस वर्ष हुई थी?",
+    "questionEn": "[JSSC PYQ] In which year was Birsa Agricultural University (BAU), Kanke (Ranchi) established?",
+    "optionsHi": [
+      "1960",
+      "1972",
+      "1981",
+      "1995"
+    ],
+    "optionsEn": [
+      "1960",
+      "1972",
+      "1981",
+      "1995"
+    ],
+    "correctIndex": 2,
+    "explanationHi": "26 जून 1981 को तत्कालीन प्रधानमंत्री इंदिरा गांधी द्वारा राँची के कांके में बिरसा कृषि विश्वविद्यालय का उद्घाटन किया गया था।",
+    "explanationEn": "Birsa Agricultural University (BAU) at Kanke, Ranchi was inaugurated on 26 June 1981 to advance plateau agriculture and forestry research.",
+    "subject": "history",
+    "topic": "JSSC PYQ (2023)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JSSC PYQ",
+    "examYear": "2023",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_008",
+    "questionHi": "[JPSC PYQ] 'अरण्येर अधिकार' (जंगल का अधिकार) नामक प्रसिद्ध बांग्ला उपन्यास, जो बिरसा मुंडा के जीवन पर आधारित है, किसने लिखा?",
+    "questionEn": "[JPSC PYQ] Who authored the Sahitya Akademi award-winning novel 'Aranyer Adhikar' based on Birsa Munda's life?",
+    "optionsHi": [
+      "महाश्वेता देवी",
+      "राधाकृष्ण",
+      "रामदयाल मुंडा",
+      "फणीश्वर नाथ रेणु"
+    ],
+    "optionsEn": [
+      "Mahasweta Devi",
+      "Radhakrishna",
+      "Ram Dayal Munda",
+      "Phanishwar Nath Renu"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "ज्ञानपीठ और साहित्य अकादमी पुरस्कार से सम्मानित महाश्वेता देवी ने 1977 में बिरसा मुंडा के उलगुलान पर आधारित कालजयी कृति 'अरण्येर अधिकार' की रचना की।",
+    "explanationEn": "Jnanpith laureate Mahasweta Devi authored 'Aranyer Adhikar' (1977), chronicling Birsa Munda's Ulgulan struggle.",
+    "subject": "history",
+    "topic": "JPSC PYQ (2021)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC PYQ",
+    "examYear": "2021",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_009",
+    "questionHi": "[JSSC PYQ] झारखंड का 'शिमला' किस शहर को कहा जाता है?",
+    "questionEn": "[JSSC PYQ] Which city is famously called the 'Shimla of Jharkhand'?",
+    "optionsHi": [
+      "नेतरहाट",
+      "राँची",
+      "हजारीबाग",
+      "देवघर"
+    ],
+    "optionsEn": [
+      "Netarhat",
+      "Ranchi",
+      "Hazaribagh",
+      "Deoghar"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "सुहावने पठारी मौसम के कारण राँची को 'झारखंड का शिमला' कहा जाता है, जबकि नेतरहाट को 'छोटानागपुर की रानी' कहा जाता है।",
+    "explanationEn": "Owing to its pleasant plateau climate, Ranchi is called the 'Shimla of Jharkhand', while Netarhat is known as the 'Queen of Chotanagpur'.",
+    "subject": "history",
+    "topic": "JSSC PYQ (2022)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JSSC PYQ",
+    "examYear": "2022",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_010",
+    "questionHi": "[JPSC PYQ] प्रसिद्ध परमवीर चक्र विजेता लांस नायक अल्बर्ट एक्का का जन्म झारखंड के किस जिले में हुआ था?",
+    "questionEn": "[JPSC PYQ] Param Vir Chakra recipient Lance Naik Albert Ekka was born in which district of Jharkhand?",
+    "optionsHi": [
+      "राँची",
+      "गुमला (जारी गाँव)",
+      "सिमडेगा",
+      "खूँटी"
+    ],
+    "optionsEn": [
+      "Ranchi",
+      "Gumla (Jari village)",
+      "Simdega",
+      "Khunti"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "1971 के भारत-पाक युद्ध (गंगासागर की लड़ाई) में अदम्य साहस दिखाते हुए शहीद हुए अल्बर्ट एक्का का जन्म गुमला जिले के जारी गाँव में 1942 में हुआ था। वे झारखंड के एकमात्र परमवीर चक्र विजेता हैं।",
+    "explanationEn": "Born in Jari village (Gumla district), Lance Naik Albert Ekka is Jharkhand's sole Param Vir Chakra awardee for his supreme sacrifice in the 1971 Battle of Gangasagar.",
+    "subject": "history",
+    "topic": "JPSC PYQ (2024)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC PYQ",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_011",
+    "questionHi": "[JSSC PYQ] जनगणना 2011 के अनुसार झारखंड की कुल जनसंख्या लगभग कितनी थी?",
+    "questionEn": "[JSSC PYQ] According to Census 2011, what was the approximate total population of Jharkhand?",
+    "optionsHi": [
+      "2.69 करोड़",
+      "3.29 करोड़ (3,29,88,134)",
+      "4.12 करोड़",
+      "5.05 करोड़"
+    ],
+    "optionsEn": [
+      "2.69 crore",
+      "3.29 crore (32,988,134)",
+      "4.12 crore",
+      "5.05 crore"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "जनगणना 2011 के अनुसार झारखंड की जनसंख्या 3,29,88,134 थी (देश की कुल जनसंख्या का 2.72%, 14वाँ स्थान)। इसमें अनुसूचित जनजाति (ST) की हिस्सेदारी 26.2% है।",
+    "explanationEn": "Jharkhand's population in Census 2011 stood at 32,988,134 (2.72% of India's total; 14th rank), with Scheduled Tribes accounting for 26.2%.",
+    "subject": "history",
+    "topic": "JSSC PYQ (2023)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JSSC PYQ",
+    "examYear": "2023",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "pyq_012",
+    "questionHi": "[JPSC PYQ] मैथन बाँध और पंचेत बाँध किन नदियों पर बने हैं?",
+    "questionEn": "[JPSC PYQ] On which rivers are the Maithon Dam and Panchet Dam built respectively?",
+    "optionsHi": [
+      "बराकर और दामोदर",
+      "स्वर्णरेखा और कोयल",
+      "मयूराक्षी और अजय",
+      "सोन और शंख"
+    ],
+    "optionsEn": [
+      "Barakar and Damodar",
+      "Subarnarekha and Koel",
+      "Mayurakshi and Ajay",
+      "Son and Sankh"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "धनबाद जिले में मैथन बाँध (1957) बराकर नदी पर और पंचेत बाँध (1959) दामोदर नदी पर DVC परियोजना के तहत निर्मित हैं। मैथन में भूमिगत जलविद्युत स्टेशन है।",
+    "explanationEn": "Built under DVC in Dhanbad district, Maithon Dam (1957) stands on the Barakar River and Panchet Dam (1959) on the Damodar River.",
+    "subject": "history",
+    "topic": "JPSC PYQ (2021)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC PYQ",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC PYQ",
+    "examYear": "2021",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "hpyq_101",
+    "questionHi": "1857 के विद्रोह की शुरुआत झारखंड में 12 जून 1857 को किस गाँव से हुई थी?",
+    "questionEn": "From which village did the Revolt of 1857 begin in Jharkhand on 12 June 1857?",
+    "optionsHi": [
+      "रोहिणी (देवघर)",
+      "डोरंडा (राँची)",
+      "चाईबासा",
+      "हजारीबाग"
+    ],
+    "optionsEn": [
+      "Rohini (Deoghar)",
+      "Doranda (Ranchi)",
+      "Chaibasa",
+      "Hazaribagh"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "12 जून 1857 को देवघर जिले के रोहिणी गाँव में 32वीं रेजिमेंट के सैनिकों ने मेजर नॉर्मन लेस्ली की हत्या कर विद्रोह प्रारंभ किया।",
+    "explanationEn": "On 12 June 1857, sepoys of the 32nd Regiment at Rohini village (Deoghar) initiated the 1857 uprising in Jharkhand.",
+    "subject": "history",
+    "topic": "JPSC Prelims Paper-II (2024)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC Prelims Paper-II",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC Prelims Paper-II",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "hpyq_102",
+    "questionHi": "छोटानागपुर में 'ढाल विद्रोह' (1767–1777) का नेतृत्व किसने किया था?",
+    "questionEn": "Who led the Dhal Revolt (1767–1777) against British rule in Singhbhum?",
+    "optionsHi": [
+      "जगन्नाथ ढाल",
+      "गंगा नारायण",
+      "दुखन मानकी",
+      "रघुनाथ महतो"
+    ],
+    "optionsEn": [
+      "Jagannath Dhal",
+      "Ganga Narayan",
+      "Dukhan Manki",
+      "Raghunath Mahato"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "जगन्नाथ ढाल के नेतृत्व में 1767 में प्रारंभ ढाल विद्रोह को झारखंड में अंग्रेजों के विरुद्ध प्रथम विद्रोह माना जाता है।",
+    "explanationEn": "Led by Jagannath Dhal in 1767, the Dhal Revolt is recognized as the earliest anti-British uprising in Jharkhand.",
+    "subject": "history",
+    "topic": "JSSC CGL (2024)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC CGL",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JSSC CGL",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "hpyq_103",
+    "questionHi": "पलामू के प्रसिद्ध 'पलामू किले' (नया और पुराना किला) का निर्माण किस राजवंश के शासकों ने करवाया था?",
+    "questionEn": "Rulers of which dynasty built the historic Old and New Palamu Forts?",
+    "optionsHi": [
+      "नागवंशी",
+      "चेरो वंश",
+      "रक्सेल वंश",
+      "सिंह वंश"
+    ],
+    "optionsEn": [
+      "Nagvanshi",
+      "Chero Dynasty",
+      "Raksel Dynasty",
+      "Singh Dynasty"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "पुराना किला प्रताप राय तथा नया किला राजा मेदिनी राय (चेरो वंश) ने औरंगा नदी के तट पर बनवाया था।",
+    "explanationEn": "The Old Fort (Pratap Rai) and New Fort (Medini Rai) along the Auranga River were built by the Chero rulers of Palamu.",
+    "subject": "history",
+    "topic": "JPSC Prelims (2021)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC Prelims",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC Prelims",
+    "examYear": "2021",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "hpyq_104",
+    "questionHi": "1857 की क्रांति में पलामू से किस भाई-जोड़ी ने चेरो और खरवार समुदायों को संगठित कर विद्रोह किया था?",
+    "questionEn": "Which heroic brother duo led the 1857 uprising in Palamu mobilizing Chero and Kharwar fighters?",
+    "optionsHi": [
+      "सिदो और कान्हू",
+      "नीलांबर और पीतांबर",
+      "चाँद और भैरव",
+      "सिंदराय और बिंदराय"
+    ],
+    "optionsEn": [
+      "Sido and Kanhu",
+      "Nilambar and Pitambar",
+      "Chand and Bhairav",
+      "Singrai and Bindrai"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "भोक्ता खरवार बंधु नीलांबर और पीतांबर ने पलामू में अंग्रेजों से संघर्ष किया। 28 मार्च 1859 को लेस्लीगंज में उन्हें फाँसी दी गई।",
+    "explanationEn": "Bhogta-Kharwar brothers Nilambar and Pitambar led the Palamu revolt and were martyred at Lesliganj on 28 March 1859.",
+    "subject": "history",
+    "topic": "JSSC Inter Level (2023)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC Inter Level",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JSSC Inter Level",
+    "examYear": "2023",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "hpyq_105",
+    "questionHi": "संथाल परगना जिले का निर्माण किस ऐतिहासिक विद्रोह के तुरंत बाद 1855 में किया गया?",
+    "questionEn": "Following which historic uprising was the Santhal Pargana district carved out in 1855?",
+    "optionsHi": [
+      "कोल विद्रोह",
+      "संथाल हूल विद्रोह",
+      "बिरसा उलगुलान",
+      "भूमिज विद्रोह"
+    ],
+    "optionsEn": [
+      "Kol Uprising",
+      "Santhal Hul Rebellion",
+      "Birsa Ulgulan",
+      "Bhumij Revolt"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "1855 के संथाल हूल के बाद अंग्रेजों ने एक्ट XXXVII (1855) पारित कर संथाल परगना को नॉन-रेगुलेशन जिला घोषित किया।",
+    "explanationEn": "After the 1855 Santhal Hul, the British passed Act XXXVII of 1855 creating Santhal Pargana as a non-regulation district.",
+    "subject": "history",
+    "topic": "JPSC Prelims (2021)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC Prelims",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC Prelims",
+    "examYear": "2021",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "hpyq_106",
+    "questionHi": "महात्मा गांधी पहली बार राँची किस वर्ष और किसके आमंत्रण पर आए थे?",
+    "questionEn": "In which year did Mahatma Gandhi first visit Ranchi, and at whose invitation?",
+    "optionsHi": [
+      "1917 — श्याम कृष्ण सहाय",
+      "1920 — राजेंद्र प्रसाद",
+      "1925 — जयपाल सिंह",
+      "1940 — मौलाना आज़ाद"
+    ],
+    "optionsEn": [
+      "1917 — Shyam Krishna Sahay",
+      "1920 — Rajendra Prasad",
+      "1925 — Jaipal Singh",
+      "1940 — Maulana Azad"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "चंपारण सत्याग्रह के दौरान 4 जून 1917 को श्याम कृष्ण सहाय के आमंत्रण पर महात्मा गांधी पहली बार राँची आए थे।",
+    "explanationEn": "Mahatma Gandhi first visited Ranchi on 4 June 1917 during the Champaran movement at the invitation of Shyam Krishna Sahay.",
+    "subject": "history",
+    "topic": "JPSC Prelims (2024)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JPSC Prelims",
+    "section": "history_pyq",
+    "examType": null,
+    "examName": "JPSC Prelims",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  }
+]

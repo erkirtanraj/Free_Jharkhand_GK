@@ -1,0 +1,6 @@
+{
+  "name": "Jharkhand GK",
+  "description": "Offline bilingual (Hindi & English) Jharkhand General Knowledge exam preparation app with daily quizzes, mock tests, study notes, local PDF guides, bookmarks, streak tracking, and Google AdMob integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

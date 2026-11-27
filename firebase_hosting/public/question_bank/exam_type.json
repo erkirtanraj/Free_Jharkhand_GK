@@ -1,0 +1,332 @@
+[
+  {
+    "id": "ext_jpsc_001",
+    "questionHi": "CNT अधिनियम 1908 की धारा 71A किस विषय से संबंधित है?",
+    "questionEn": "Section 71A of the Chotanagpur Tenancy (CNT) Act, 1908 deals with which provision?",
+    "optionsHi": [
+      "लगान वसूली",
+      "अवैध रूप से हस्तांतरित आदिवासी भूमि की वापसी (पुनर्स्थापना)",
+      "वन उपज अधिकार",
+      "ग्राम पंचायत चुनाव"
+    ],
+    "optionsEn": [
+      "Rent collection",
+      "Restoration of illegally alienated tribal land",
+      "Forest produce rights",
+      "Gram Panchayat elections"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "धारा 71A उपायुक्त को यह शक्ति देती है कि यदि किसी अनुसूचित जनजाति रैयत की भूमि अवैध रूप से हस्तांतरित हुई है तो उसे पुनः मूल रैयत को वापस दिलाया जाए।",
+    "explanationEn": "Section 71A empowers the Deputy Commissioner to restore tribal land illegally transferred in violation of Section 46.",
+    "subject": "polity",
+    "topic": "11th–13th JPSC Prelims (2024)",
+    "difficulty": "HARD",
+    "examCategory": "JPSC",
+    "section": "exam_type",
+    "examType": "JPSC",
+    "examName": "11th–13th JPSC Prelims",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_jssc_cgl_001",
+    "questionHi": "झारखंड की किस लोक चित्रकला को 'आमाडुबी गाँव' (पूर्वी सिंहभूम) में 'स्क्रॉल पेंटिंग' के रूप में संरक्षित किया गया है?",
+    "questionEn": "Which traditional scroll painting of Jharkhand is preserved in Amadubi village (East Singhbhum)?",
+    "optionsHi": [
+      "पैतकर चित्रकला",
+      "कोहबर चित्रकला",
+      "मधुबनी चित्रकला",
+      "गोंड चित्रकला"
+    ],
+    "optionsEn": [
+      "Paitkar Painting",
+      "Kohbar Painting",
+      "Madhubani Painting",
+      "Gond Painting"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "पूर्वी सिंहभूम का आमाडुबी गाँव पैतकर (स्क्रॉल) चित्रकला के लिए विश्व प्रसिद्ध है, जिसे भारत की प्राचीनतम स्क्रॉल पेंटिंग में गिना जाता है।",
+    "explanationEn": "Amadubi village in East Singhbhum is famed for Paitkar scroll painting, one of India's oldest storytelling art traditions.",
+    "subject": "culture",
+    "topic": "JSSC CGL Paper-3 (2024)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC CGL",
+    "section": "exam_type",
+    "examType": "JSSC CGL",
+    "examName": "JSSC CGL Paper-3",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_jssc_inter_001",
+    "questionHi": "मसानजोर बाँध (कनाडा डैम) झारखंड के किस जिले में और किस नदी पर बना है?",
+    "questionEn": "Massanjore Dam (Canada Dam) is built on which river and in which district of Jharkhand?",
+    "optionsHi": [
+      "मयूराक्षी नदी — दुमका",
+      "दामोदर नदी — धनबाद",
+      "कोयल नदी — पलामू",
+      "स्वर्णरेखा नदी — सरायकेला"
+    ],
+    "optionsEn": [
+      "Mayurakshi River — Dumka",
+      "Damodar River — Dhanbad",
+      "Koel River — Palamu",
+      "Subarnarekha River — Seraikela"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "1955 में कनाडा के सहयोग से दुमका जिले में मयूराक्षी नदी पर मसानजोर बाँध का निर्माण किया गया था।",
+    "explanationEn": "Constructed in 1955 with Canadian assistance, Massanjore Dam spans the Mayurakshi River in Dumka district.",
+    "subject": "geography",
+    "topic": "JSSC Intermediate Clerk (2023)",
+    "difficulty": "MEDIUM",
+    "examCategory": "JSSC Inter Level",
+    "section": "exam_type",
+    "examType": "JSSC Inter Level",
+    "examName": "JSSC Intermediate Clerk",
+    "examYear": "2023",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_jtet_001",
+    "questionHi": "झारखंड के पारंपरिक 'अखड़ा' (Akhra) का आदिवासी ग्राम संस्कृति में क्या महत्व है?",
+    "questionEn": "What is the cultural role of the traditional 'Akhra' in Jharkhand's tribal villages?",
+    "optionsHi": [
+      "सामुदायिक नृत्य, गीत और ग्राम पंचायत का केंद्र",
+      "केवल अनाज भंडारण गृह",
+      "शिकार का अस्त्र शाला",
+      "धातु गलाने की भट्टी"
+    ],
+    "optionsEn": [
+      "Community center for folk dance, songs, and village assemblies",
+      "Grain storage granary only",
+      "Armory for hunting tools",
+      "Iron smelting furnace"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "अखड़ा गाँव के मध्य स्थित वह खुला सांस्कृतिक प्रांगण है जहाँ सरहुल, करमा आदि अवसरों पर सामूहिक नृत्य और ग्राम बैठकें होती हैं।",
+    "explanationEn": "The Akhra is the open cultural heart of a tribal village where community dances, festivals, and Panchayat meetings take place.",
+    "subject": "culture",
+    "topic": "Jharkhand TET Paper-I (2023)",
+    "difficulty": "EASY",
+    "examCategory": "JTET",
+    "section": "exam_type",
+    "examType": "JTET",
+    "examName": "Jharkhand TET Paper-I",
+    "examYear": "2023",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_jhtet_001",
+    "questionHi": "झारखंड में 'प्रथम राजभाषा' हिंदी है; राज्य की द्वितीय राजभाषाओं की सूची में इनमें से कौन-सी भाषा शामिल है?",
+    "questionEn": "Hindi is Jharkhand's first official language; which of the following is included among its Second Official Languages?",
+    "optionsHi": [
+      "संथाली, मुंडारी, हो, कुडुख, खोरठा, नागपुरी",
+      "केवल अंग्रेजी",
+      "केवल संस्कृत",
+      "मराठी और गुजराती"
+    ],
+    "optionsEn": [
+      "Santhali, Mundari, Ho, Kurukh, Khortha, Nagpuri",
+      "Only English",
+      "Only Sanskrit",
+      "Marathi and Gujarati"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "झारखंड सरकार ने संथाली, मुंडारी, हो, कुडुख, खड़िया, खोरठा, नागपुरी, कुरमाली, पंचपरगनिया, उर्दू, बांग्ला, ओड़िया सहित 16 भाषाओं को द्वितीय राजभाषा का दर्जा दिया है।",
+    "explanationEn": "Jharkhand recognizes 16 Second Official Languages including Santhali, Mundari, Ho, Kurukh, Khortha, Nagpuri, Kurmali, Urdu, Bengali, and Odia.",
+    "subject": "polity",
+    "topic": "JHTET Jharkhand GK (2024)",
+    "difficulty": "EASY",
+    "examCategory": "JHTET",
+    "section": "exam_type",
+    "examType": "JHTET",
+    "examName": "JHTET Jharkhand GK",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_police_001",
+    "questionHi": "झारखंड पुलिस प्रशिक्षण केंद्र (JPTC) और सीमा सुरक्षा बल (BSF) का मेरू प्रशिक्षण केंद्र किस जिले में है?",
+    "questionEn": "The Jharkhand Police Training Centre (JPTC) and BSF Meru Training Centre are located in which district?",
+    "optionsHi": [
+      "राँची",
+      "हजारीबाग",
+      "धनबाद",
+      "पलामू"
+    ],
+    "optionsEn": [
+      "Ranchi",
+      "Hazaribagh",
+      "Dhanbad",
+      "Palamu"
+    ],
+    "correctIndex": 1,
+    "explanationHi": "हजारीबाग में झारखंड पुलिस अकादमी (JPA) / प्रशिक्षण केंद्र (1912 से) तथा मेरू में प्रसिद्ध BSF प्रशिक्षण केंद्र व स्कूल स्थित हैं।",
+    "explanationEn": "Hazaribagh hosts the Jharkhand Police Academy / Training Centre and the prestigious BSF Training Centre & School at Meru.",
+    "subject": "districts",
+    "topic": "Jharkhand Police Constable (2024)",
+    "difficulty": "EASY",
+    "examCategory": "Jharkhand Police",
+    "section": "exam_type",
+    "examType": "Jharkhand Police",
+    "examName": "Jharkhand Police Constable",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_excise_001",
+    "questionHi": "झारखंड में किस स्थान पर भारत का प्रसिद्ध 'मुरी एल्युमिना रिफाइनरी' (हिंडाल्को) स्थित है?",
+    "questionEn": "At which place in Jharkhand is Hindalco's historic Muri Alumina Refinery located?",
+    "optionsHi": [
+      "राँची जिला (मुरी)",
+      "दुमका",
+      "देवघर",
+      "कोडरमा"
+    ],
+    "optionsEn": [
+      "Ranchi District (Muri)",
+      "Dumka",
+      "Deoghar",
+      "Koderma"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "1938 में स्थापित (1948 से उत्पादन) मुरी एल्युमिना संयंत्र राँची जिले में स्वर्णरेखा नदी के किनारे स्थित है, जिसे लोहरदगा से बॉक्साइट मिलता है।",
+    "explanationEn": "Located at Muri in Ranchi district along the Subarnarekha, this historic alumina refinery processes bauxite from Lohardaga.",
+    "subject": "economy",
+    "topic": "JSSC Excise Constable (2023)",
+    "difficulty": "EASY",
+    "examCategory": "Excise Constable",
+    "section": "exam_type",
+    "examType": "Excise Constable",
+    "examName": "JSSC Excise Constable",
+    "examYear": "2023",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_panchayat_001",
+    "questionHi": "झारखंड पंचायती राज अधिनियम 2001 के तहत पंचायत चुनावों में महिलाओं के लिए कितना प्रतिशत आरक्षण प्रावधानित है?",
+    "questionEn": "Under the Jharkhand Panchayati Raj Act 2001, what percentage of seats is reserved for women in Panchayat elections?",
+    "optionsHi": [
+      "33%",
+      "40%",
+      "50%",
+      "60%"
+    ],
+    "optionsEn": [
+      "33%",
+      "40%",
+      "50%",
+      "60%"
+    ],
+    "correctIndex": 2,
+    "explanationHi": "झारखंड पंचायती राज अधिनियम के अनुसार त्रि-स्तरीय पंचायत संस्थाओं में महिलाओं के लिए 50% स्थान आरक्षित हैं।",
+    "explanationEn": "Jharkhand reserves 50% of seats across all three tiers of Panchayati Raj Institutions for women.",
+    "subject": "polity",
+    "topic": "JSSC Panchayat Secretary (2022)",
+    "difficulty": "EASY",
+    "examCategory": "Panchayat Secretary",
+    "section": "exam_type",
+    "examType": "Panchayat Secretary",
+    "examName": "JSSC Panchayat Secretary",
+    "examYear": "2022",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_railway_001",
+    "questionHi": "झारखंड का 'धनबाद रेल मंडल' (Dhanbad Railway Division) भारतीय रेलवे के किस ज़ोन के अंतर्गत आता है?",
+    "questionEn": "Under which Indian Railways zone does the high-revenue Dhanbad Railway Division operate?",
+    "optionsHi": [
+      "पूर्व मध्य रेलवे (East Central Railway)",
+      "दक्षिण पूर्व रेलवे (South Eastern Railway)",
+      "पूर्व रेलवे (Eastern Railway)",
+      "उत्तर मध्य रेलवे (North Central Railway)"
+    ],
+    "optionsEn": [
+      "East Central Railway (ECR)",
+      "South Eastern Railway (SER)",
+      "Eastern Railway (ER)",
+      "North Central Railway (NCR)"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "धनबाद रेल मंडल पूर्व मध्य रेलवे (मुख्यालय: हाजीपुर) का हिस्सा है और कोयला लदान के कारण भारत के सर्वाधिक माल-भाड़ा आय वाले मंडलों में शीर्ष पर है।",
+    "explanationEn": "Dhanbad Division falls under East Central Railway (HQ: Hajipur) and ranks among India's top freight-earning railway divisions due to coal traffic.",
+    "subject": "economy",
+    "topic": "RRB NTPC / Group D (2024)",
+    "difficulty": "MEDIUM",
+    "examCategory": "Railway",
+    "section": "exam_type",
+    "examType": "Railway",
+    "examName": "RRB NTPC / Group D",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_ssc_001",
+    "questionHi": "भारत की प्रथम बहुउद्देशीय नदी घाटी परियोजना 'दामोदर घाटी परियोजना' मुख्य रूप से किन दो राज्यों की संयुक्त परियोजना है?",
+    "questionEn": "India's first multipurpose project, the Damodar Valley Project, primarily benefits which two states?",
+    "optionsHi": [
+      "झारखंड और पश्चिम बंगाल",
+      "झारखंड और बिहार",
+      "झारखंड और ओडिशा",
+      "झारखंड और छत्तीसगढ़"
+    ],
+    "optionsEn": [
+      "Jharkhand and West Bengal",
+      "Jharkhand and Bihar",
+      "Jharkhand and Odisha",
+      "Jharkhand and Chhattisgarh"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "7 जुलाई 1948 को स्थापित दामोदर घाटी निगम (DVC) झारखंड और पश्चिम बंगाल की संयुक्त परियोजना है।",
+    "explanationEn": "Established on 7 July 1948, the Damodar Valley Corporation (DVC) jointly serves Jharkhand and West Bengal.",
+    "subject": "geography",
+    "topic": "SSC CGL / CHSL (2024)",
+    "difficulty": "EASY",
+    "examCategory": "SSC",
+    "section": "exam_type",
+    "examType": "SSC",
+    "examName": "SSC CGL / CHSL",
+    "examYear": "2024",
+    "questionDate": null,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "ext_other_001",
+    "questionHi": "झारखंड का एकमात्र 'भेड़िया अभयारण्य' (Mahuadanr Wolf Sanctuary) किस जिले में स्थित है?",
+    "questionEn": "Mahuadanr Wolf Sanctuary—India's famous wolf sanctuary—is located in which district of Jharkhand?",
+    "optionsHi": [
+      "लातेहार",
+      "चतरा",
+      "गिरिडीह",
+      "कोडरमा"
+    ],
+    "optionsEn": [
+      "Latehar",
+      "Chatra",
+      "Giridih",
+      "Koderma"
+    ],
+    "correctIndex": 0,
+    "explanationHi": "लातेहार जिले के महुआटाँड़ में 1976 में स्थापित महुआटाँड़ भेड़िया अभयारण्य भारतीय भूरे भेड़िए (Indian Grey Wolf) के संरक्षण हेतु समर्पित है।",
+    "explanationEn": "Established in 1976 in Latehar district, Mahuadanr Wolf Sanctuary is dedicated to conserving the Indian Grey Wolf.",
+    "subject": "geography",
+    "topic": "Jharkhand Forest Guard / Secretariat (2023)",
+    "difficulty": "MEDIUM",
+    "examCategory": "Other Competitive Exams",
+    "section": "exam_type",
+    "examType": "Other Competitive Exams",
+    "examName": "Jharkhand Forest Guard / Secretariat",
+    "examYear": "2023",
+    "questionDate": null,
+    "status": "ACTIVE"
+  }
+]
