@@ -1,21 +1,26 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# =====================================================================
+# R8 / ProGuard Rules for Jharkhand GK (com.freejharkhand.gk)
+# =====================================================================
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve stack trace line numbers for Google Play Console deobfuscation
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve Kotlin metadata & generic signatures required by Moshi KotlinJsonAdapterFactory
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,RuntimeVisibleTypeAnnotations
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keep class kotlin.Metadata { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep all JSON & SharedPreferences domain models used by Moshi reflection
+-keep class com.example.models.** { *; }
+
+# Keep Moshi & KotlinJsonAdapterFactory reflection classes
+-keep class com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory { *; }
+-keep class com.squareup.moshi.** { *; }
+-dontwarn com.squareup.moshi.**
+
+# Keep Google Mobile Ads & UMP Consent SDK public APIs
+-keep public class com.google.android.gms.ads.** { public *; }
+-keep public class com.google.android.ump.** { public *; }
+-dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.android.ump.**
