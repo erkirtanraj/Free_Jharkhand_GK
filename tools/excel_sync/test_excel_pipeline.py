@@ -34,19 +34,19 @@ class ExcelPipelineTests(unittest.TestCase):
             self.assertEqual([], res.errors, f"Unexpected errors: {[e.format() for e in res.errors]}")
             self.assertEqual(1, res.draft_count)
             self.assertEqual(1, res.inactive_count)
-            self.assertEqual(372, res.active_count)
+            self.assertEqual(2399, res.active_count)
 
             out_dir = tmp_dir / "out"
             manifest = write_json_outputs(res, out_dir, bump_version=True)
             self.assertEqual(1, manifest["version"])
-            self.assertEqual(372, manifest["total_active_questions"])
+            self.assertEqual(2399, manifest["total_active_questions"])
 
             # Verify Hindi Devanagari Unicode preserved cleanly & DRAFT/INACTIVE excluded
             jgk = json.loads((out_dir / "jharkhand_gk.json").read_text(encoding="utf-8"))
-            self.assertEqual(333, len(jgk))
+            self.assertEqual(2360, len(jgk))
             ids = {q["id"] for q in jgk}
             self.assertIn("JGK-001", ids)
-            self.assertIn("JGK-333", ids)
+            self.assertIn("JGK-2360", ids)
             self.assertNotIn("jgk_demo_draft_001", ids)
             self.assertNotIn("jgk_demo_inactive_001", ids)
             first = next(q for q in jgk if q["id"] == "JGK-001")

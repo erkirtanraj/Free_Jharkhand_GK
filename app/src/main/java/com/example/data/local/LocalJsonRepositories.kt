@@ -26,7 +26,7 @@ import java.io.File
  * 1. Synced or user-imported cache in `filesDir/question_bank_cache/`
  *    - `spreadsheet_questions.csv` (fetched from Google Sheets / CSV URL or imported CSV)
  *    - 4-sheet JSON files (fetched from Firebase Hosting)
- * 2. Bundled spreadsheet `assets/question_bank/Jharkhand_GK_Offline.csv` (333 Jharkhand GK questions)
+ * 2. Bundled spreadsheet `assets/question_bank/Jharkhand_GK_Offline.csv` (2,360 Jharkhand GK questions)
  *    merged with bundled `history_pyq.json`, `daily_question.json`, and `exam_type.json`
  * 3. Legacy `assets/questions/` JSON fallback if no spreadsheet/JSON bank is present
  */

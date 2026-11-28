@@ -38,7 +38,7 @@ private class FakeRemoteQuestionFetcher(
 class QuestionSyncRobolectricTest {
 
     @Test
-    fun `bundled user spreadsheet loads all 333 JGK questions plus History PYQ, Daily, and Exam Type sheets`() = runTest {
+    fun `bundled user spreadsheet loads all 2360 JGK questions plus History PYQ, Daily, and Exam Type sheets`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         // Ensure clean cache before testing bundled spreadsheet
         File(context.filesDir, QuestionSyncManager.CACHE_DIR_NAME).deleteRecursively()
@@ -46,8 +46,8 @@ class QuestionSyncRobolectricTest {
         val repo = LocalJsonQuestionRepository(context)
         val all = repo.getAllQuestions()
 
-        // 333 from Jharkhand_GK_Offline.csv + 18 History PYQ + 10 Daily Question + 11 Exam Type = 372 ACTIVE
-        assertEquals(372, all.size)
+        // 2360 from Jharkhand_GK_Offline.csv + 18 History PYQ + 10 Daily Question + 11 Exam Type = 2399 ACTIVE
+        assertEquals(2399, all.size)
         assertEquals("All Question_IDs must be unique", all.size, all.map { it.id }.toSet().size)
 
         val gk = repo.getQuestionsBySection(QuestionSection.JHARKHAND_GK)
@@ -55,7 +55,7 @@ class QuestionSyncRobolectricTest {
         val daily = repo.getQuestionsBySection(QuestionSection.DAILY_QUESTION)
         val examType = repo.getQuestionsBySection(QuestionSection.EXAM_TYPE)
 
-        assertEquals(333, gk.size)
+        assertEquals(2360, gk.size)
         assertEquals(18, historyPyq.size)
         assertEquals(10, daily.size)
         assertEquals(11, examType.size)
@@ -75,9 +75,10 @@ class QuestionSyncRobolectricTest {
         assertEquals("culture", q3.subject)
         assertEquals(2, q3.correctIndex)
 
-        val q333 = gk.first { it.id == "JGK-333" }
-        assertEquals("culture", q333.subject)
-        assertTrue(q333.questionHi.contains("जादोपटिया") || q333.optionsHi[0].contains("जादोपटिया"))
+        val q2360 = gk.first { it.id == "JGK-2360" }
+        assertEquals("polity", q2360.subject)
+        assertEquals(0, q2360.correctIndex)
+        assertTrue(q2360.questionEn.contains("Jharkhand Public Service Commission"))
 
         // Verify DRAFT / INACTIVE rows never leak
         assertFalse(all.any { !it.isActive })

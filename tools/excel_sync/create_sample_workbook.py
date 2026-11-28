@@ -159,16 +159,16 @@ def load_user_spreadsheet_rows() -> List[List[object]]:
     with USER_SPREADSHEET_CSV.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         for rec in reader:
-            qid = (rec.get("Subject Domain") or rec.get("Question_ID") or "").strip()
+            qid = (rec.get("Question ID") or rec.get("Question_ID") or rec.get("Subject Domain") or "").strip()
             if not qid:
                 continue
             q_hi = (rec.get("Question (Hindi)") or "").strip()
             q_en = (rec.get("Question (English)") or "").strip()
             exp = (rec.get("Explanation") or "").strip()
             subject = _normalize_spreadsheet_subject(
-                rec.get("Sub-Topics Covered") or "", q_hi, q_en
+                rec.get("Category") or rec.get("Subject") or rec.get("Sub-Topics Covered") or "", q_hi, q_en
             )
-            diff = (rec.get("Difficulty Distribution") or "MEDIUM").strip().upper()
+            diff = (rec.get("Difficulty Level") or rec.get("Difficulty") or rec.get("Difficulty Distribution") or "MEDIUM").strip().upper()
             if diff not in {"EASY", "MEDIUM", "HARD"}:
                 diff = "MEDIUM"
             status = (rec.get("Status") or "ACTIVE").strip().upper()

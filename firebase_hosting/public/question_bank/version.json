@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_updated": "2026-11-21",
-  "total_active_questions": 372,
+  "last_updated": "2026-11-27",
+  "total_active_questions": 2399,
   "files": {
     "jharkhand_gk": "jharkhand_gk.json",
     "history_pyq": "history_pyq.json",
@@ -9,15 +9,15 @@
     "exam_type": "exam_type.json"
   },
   "counts": {
-    "jharkhand_gk": 333,
+    "jharkhand_gk": 2360,
     "history_pyq": 18,
     "daily_question": 10,
     "exam_type": 11
   },
   "checksums": {
-    "jharkhand_gk.json": "803dee708e91c41d",
+    "jharkhand_gk.json": "bd5b4a0ec747b8f5",
     "history_pyq.json": "2b3477c7a39012c5",
-    "daily_question.json": "dfe59cb401c599d7",
+    "daily_question.json": "3990cad716b7e0af",
     "exam_type.json": "801ebd3131e7348b"
   }
 }

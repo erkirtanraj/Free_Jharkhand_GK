@@ -62,6 +62,10 @@ class AdFrequencyManager(
     @Volatile
     var isActiveTestRunning: Boolean = false
 
+    fun canShowBanner(): Boolean = !isActiveTestRunning
+
+    fun canShowRewarded(): Boolean = !isActiveTestRunning
+
     fun canShowInterstitial(): Boolean {
         if (isActiveTestRunning) return false
         val now = timeProvider()
@@ -85,10 +89,16 @@ class AdFrequencyManager(
         lastAppOpenTimestamp = timeProvider()
     }
 
+    fun isAppOpenAdFresh(loadedAtTimestampMs: Long): Boolean {
+        if (loadedAtTimestampMs <= 0L) return false
+        return (timeProvider() - loadedAtTimestampMs) < APP_OPEN_EXPIRY_MS
+    }
+
     companion object {
         const val INTERSTITIAL_COOLDOWN_MS = 120_000L // 2 minutes
         const val MAX_INTERSTITIALS_PER_HOUR = 4
         const val ONE_HOUR_MS = 3_600_000L
         const val APP_OPEN_COOLDOWN_MS = 4 * ONE_HOUR_MS
+        const val APP_OPEN_EXPIRY_MS = 4 * ONE_HOUR_MS // AdMob 4-hour cache freshness policy
     }
 }

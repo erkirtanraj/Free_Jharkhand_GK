@@ -7,11 +7,14 @@ import com.example.models.QuestionSection
  * RFC-4180 compliant CSV spreadsheet parser for Jharkhand GK question banks.
  *
  * Supports:
- * 1. The user's Jharkhand_GK_Offline spreadsheet layout:
+ * 1. The user's Jharkhand_GK_Question_Bank spreadsheet layout:
+ *    Question ID, Category, Sub-Topic, Difficulty Level, Question (Hindi), Question (English),
+ *    Option A..D (Hindi & English), Correct Answer, Explanation, Status
+ * 2. Legacy Jharkhand_GK_Offline spreadsheet layout:
  *    Subject Domain (Question ID), Sub-Topics Covered (Subject), Question Count (Topic),
  *    Difficulty Distribution, Question (Hindi), Question (English),
  *    Option A..D (Hindi & English), Correct Answer, Explanation, Status
- * 2. Standard 4-sheet Excel CSV exports:
+ * 3. Standard 4-sheet Excel CSV exports:
  *    Question_ID, Question_Hindi, Question_English, Option_A_Hindi..Option_D_English,
  *    Correct_Answer, Explanation_Hindi, Explanation_English, Subject, Difficulty,
  *    Exam_Type, Exam_Name, Exam_Year, Question_Date, Status
@@ -95,12 +98,12 @@ object SpreadsheetCsvParser {
             val explanationHi = col("Explanation_Hindi", "Explanation (Hindi)").ifBlank { rawExplanation }
             val explanationEn = col("Explanation_English", "Explanation (English)").ifBlank { rawExplanation }
 
-            val rawSubject = col("Subject", "Sub-Topics Covered")
-            val rawTopic = col("Topic", "Sub_Topic", "Question Count")
+            val rawSubject = col("Subject", "Category", "Sub-Topics Covered")
+            val rawTopic = col("Topic", "Sub-Topic", "Sub_Topic", "Question Count")
             val subjectKey = normalizeSubject(rawSubject, questionHi, questionEn)
             val topic = rawTopic.ifBlank { rawSubject.ifBlank { "Jharkhand GK" } }
 
-            val difficulty = normalizeDifficulty(col("Difficulty", "Difficulty Distribution"))
+            val difficulty = normalizeDifficulty(col("Difficulty", "Difficulty Level", "Difficulty Distribution"))
             val examType = col("Exam_Type", "Exam Type").takeIf { it.isNotBlank() }
             val examName = col("Exam_Name", "Exam Name").takeIf { it.isNotBlank() }
             val examYear = col("Exam_Year", "Exam Year").takeIf { it.isNotBlank() }

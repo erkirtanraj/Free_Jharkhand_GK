@@ -26,13 +26,13 @@ class SpreadsheetCsvParserTest {
     }
 
     @Test
-    fun `bundled Jharkhand_GK_Offline csv parses all 333 active bilingual questions`() {
+    fun `bundled Jharkhand_GK_Offline csv parses all 2360 active bilingual questions`() {
         val csvFile = File(assetsDir(), "Jharkhand_GK_Offline.csv")
         assertTrue("Expected bundled CSV spreadsheet at ${csvFile.absolutePath}", csvFile.isFile)
 
         val questions = SpreadsheetCsvParser.parseQuestions(csvFile.readText(Charsets.UTF_8))
-        assertEquals(333, questions.size)
-        assertEquals("All Question_IDs must be unique", 333, questions.map { it.id }.toSet().size)
+        assertEquals(2360, questions.size)
+        assertEquals("All Question_IDs must be unique", 2360, questions.map { it.id }.toSet().size)
 
         val q1 = questions.first { it.id == "JGK-001" }
         assertEquals("geography", q1.subject)
@@ -48,8 +48,20 @@ class SpreadsheetCsvParserTest {
         assertEquals("culture", q3.subject)
         assertEquals(2, q3.correctIndex)
 
-        val q333 = questions.first { it.id == "JGK-333" }
-        assertEquals("culture", q333.subject)
+        val q1845 = questions.first { it.id == "JGK-1845" }
+        assertEquals("polity", q1845.subject)
+        assertEquals("50%", q1845.optionsEn[3])
+
+        val q2094 = questions.first { it.id == "JGK-2094" }
+        assertEquals("25 April 2000", q2094.optionsEn[0])
+
+        val q2271 = questions.first { it.id == "JGK-2271" }
+        assertEquals("9 January 1900", q2271.optionsEn[1])
+
+        val q2360 = questions.first { it.id == "JGK-2360" }
+        assertEquals("polity", q2360.subject)
+        assertEquals(0, q2360.correctIndex)
+        assertTrue(q2360.questionEn.contains("Jharkhand Public Service Commission"))
 
         questions.forEach { q ->
             assertEquals("Question ${q.id} must have 4 Hindi options", 4, q.optionsHi.size)
@@ -71,34 +83,36 @@ class SpreadsheetCsvParserTest {
         val dir = assetsDir()
         val manifest = manifestAdapter.fromJson(File(dir, "version.json").readText(Charsets.UTF_8))
         assertNotNull(manifest)
-        assertEquals(372, manifest!!.total_active_questions)
+        assertEquals(2399, manifest!!.total_active_questions)
 
         val gk = listAdapter.fromJson(File(dir, "jharkhand_gk.json").readText(Charsets.UTF_8)).orEmpty()
         val historyPyq = listAdapter.fromJson(File(dir, "history_pyq.json").readText(Charsets.UTF_8)).orEmpty()
         val daily = listAdapter.fromJson(File(dir, "daily_question.json").readText(Charsets.UTF_8)).orEmpty()
         val examType = listAdapter.fromJson(File(dir, "exam_type.json").readText(Charsets.UTF_8)).orEmpty()
 
-        assertEquals(333, gk.size)
+        assertEquals(2360, gk.size)
         assertEquals(18, historyPyq.size)
         assertEquals(10, daily.size)
         assertEquals(11, examType.size)
-        assertEquals(372, gk.size + historyPyq.size + daily.size + examType.size)
+        assertEquals(2399, gk.size + historyPyq.size + daily.size + examType.size)
     }
 
     @Test
     fun `csv parser filters INACTIVE and DRAFT rows and deduplicates question IDs`() {
         val csv = """
-            Subject Domain,Sub-Topics Covered,Question Count,Difficulty Distribution,Question (Hindi),Question (English),Option A (Hindi),Option A (English),Option B (Hindi),Option B (English),Option C (Hindi),Option C (English),Option D (Hindi),Option D (English),Correct Answer,Explanation,Status
+            Question ID,Category,Sub-Topic,Difficulty Level,Question (Hindi),Question (English),Option A (Hindi),Option A (English),Option B (Hindi),Option B (English),Option C (Hindi),Option C (English),Option D (Hindi),Option D (English),Correct Answer,Explanation,Status
             JGK-901,Geography,Waterfalls,MEDIUM,हुंडरू जलप्रपात कहाँ है?,Where is Hundru Falls?,रांची,Ranchi,धनबाद,Dhanbad,बोकारो,Bokaro,दुमका,Dumka,A,"रांची जिले में स्थित है।",ACTIVE
             JGK-901,History,Duplicate,EASY,डुप्लिकेट?,Duplicate?,अ,A,ब,B,स,C,द,D,B,"डुप्लिकेट",ACTIVE
             JGK-902,History,Inactive,HARD,निष्क्रिय?,Inactive?,अ,A,ब,B,स,C,द,D,C,"हटाया गया",INACTIVE
-            JGK-903,Polity,Draft,EASY,ड्राफ्ट?,Draft?,अ,A,ब,B,स,C,द,D,D,"ड्राफ्ट",DRAFT
+            JGK-903,Polity & Administration,Draft,EASY,ड्राफ्ट?,Draft?,अ,A,ब,B,स,C,द,D,D,"ड्राफ्ट",DRAFT
         """.trimIndent()
 
         val parsed = SpreadsheetCsvParser.parseQuestions(csv)
         assertEquals(1, parsed.size)
         assertEquals("JGK-901", parsed.first().id)
         assertEquals("geography", parsed.first().subject)
+        assertEquals("Waterfalls", parsed.first().topic)
+        assertEquals("MEDIUM", parsed.first().difficulty)
     }
 
     @Test
