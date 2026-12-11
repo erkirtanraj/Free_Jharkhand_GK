@@ -125,11 +125,11 @@ class JharkhandGkEngineTest {
     @Test
     fun `ad config holds exact production AdMob App ID and all 6 unit IDs`() {
         assertEquals("ca-app-pub-1497999769346566~5037716904", com.example.ads.AdConfig.ADMOB_APP_ID)
-        assertEquals("ca-app-pub-1497999769346566/6503162610", com.example.ads.AdConfig.PROD_APP_OPEN_ID)
-        assertEquals("ca-app-pub-1497999769346566/9102899082", com.example.ads.AdConfig.PROD_BANNER_ID)
-        assertEquals("ca-app-pub-1497999769346566/1633979317", com.example.ads.AdConfig.PROD_INTERSTITIAL_ID)
-        assertEquals("ca-app-pub-1497999769346566/1442407626", com.example.ads.AdConfig.PROD_NATIVE_ID)
-        assertEquals("ca-app-pub-1497999769346566/1098471896", com.example.ads.AdConfig.PROD_REWARDED_ID)
-        assertEquals("ca-app-pub-1497999769346566/6446167343", com.example.ads.AdConfig.PROD_REWARDED_INTERSTITIAL_ID)
+        assertEquals("ca-app-pub-1497999769346566/3766977192", com.example.ads.AdConfig.PROD_APP_OPEN_ID)
+        assertEquals("ca-app-pub-1497999769346566/3500605072", com.example.ads.AdConfig.PROD_BANNER_ID)
+        assertEquals("ca-app-pub-1497999769346566/3309033383", com.example.ads.AdConfig.PROD_INTERSTITIAL_ID)
+        assertEquals("ca-app-pub-1497999769346566/4866812586", com.example.ads.AdConfig.PROD_NATIVE_ID)
+        assertEquals("ca-app-pub-1497999769346566/3251971878", com.example.ads.AdConfig.PROD_REWARDED_ID)
+        assertEquals("ca-app-pub-1497999769346566/1310710956", com.example.ads.AdConfig.PROD_REWARDED_INTERSTITIAL_ID)
     }
 }

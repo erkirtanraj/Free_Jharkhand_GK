@@ -22,10 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,8 +43,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ads.AdaptiveBannerAdSlot
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppPrimaryButton
 import com.example.widgets.LanguageSelectorPill
 import kotlinx.coroutines.launch
 
@@ -78,12 +80,12 @@ fun OnboardingScreen(
             icon = Icons.Filled.Timer,
             titleEn = "Real Exam Mock Simulator",
             titleHi = "असली परीक्षा जैसा मॉक टेस्ट",
-            descEn = "Challenge yourself with 10-question Daily Quizzes, 20-question Drills, and 50 & 100-question JPSC/JSSC Mock Tests with timer, negative marking, and zero ads during tests.",
-            descHi = "10 प्रश्नों का दैनिक क्विज़, 20 प्रश्नों का अभ्यास और 50 व 100 प्रश्नों के मॉक टेस्ट—टाइमर, नकारात्मक अंकन और टेस्ट के दौरान विज्ञापन-मुक्त अनुभव।",
+            descEn = "Challenge yourself with 10-question Daily Quizzes, 20-question Drills, and 50 & 100-question JPSC/JSSC Mock Tests with timer, negative marking, and instant score analytics.",
+            descHi = "10 प्रश्नों का दैनिक क्विज़, 20 प्रश्नों का अभ्यास और 50 व 100 प्रश्नों के मॉक टेस्ट—टाइमर, नकारात्मक अंकन और सटीक स्कोर विश्लेषण।",
             badge = "JPSC • JSSC CGL • JTET"
         ),
         OnboardingPage(
-            icon = Icons.Filled.MenuBook,
+            icon = Icons.AutoMirrored.Filled.MenuBook,
             titleEn = "Study Notes, PDFs & Streaks",
             titleHi = "अध्ययन नोट्स, PDF और दैनिक स्ट्रीक",
             descEn = "Revise CNT/SPT Acts, tribal revolts, and welfare schemes with topic-wise notes, built-in offline PDF guides, bookmarks, and local score analytics.",
@@ -116,21 +118,22 @@ fun OnboardingScreen(
                 LanguageSelectorPill(current = language, onSelect = onLanguageChange)
                 TextButton(
                     onClick = onFinish,
+                    shape = AppDesignTokens.ButtonShape,
                     modifier = Modifier.testTag("onboarding_skip_button")
                 ) {
-                    Text(strings.onboardingSkip)
+                    Text(strings.onboardingSkip, fontWeight = FontWeight.Bold)
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Hero Artwork
+            // Hero Artwork Block
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(210.dp),
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                shape = AppDesignTokens.BlockShape,
+                border = BorderStroke(AppDesignTokens.BlockBorderWidth, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_onboarding_study_1795108349314),
@@ -230,7 +233,8 @@ fun OnboardingScreen(
             }
 
             val isLast = pagerState.currentPage == pages.lastIndex
-            Button(
+            AppPrimaryButton(
+                text = if (isLast) strings.onboardingStart else strings.onboardingNext,
                 onClick = {
                     if (isLast) {
                         onFinish()
@@ -240,23 +244,14 @@ fun OnboardingScreen(
                         }
                     }
                 },
+                trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("onboarding_primary_button"),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(
-                    text = if (isLast) strings.onboardingStart else strings.onboardingNext,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null
-                )
-            }
+                    .testTag("onboarding_primary_button")
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 }

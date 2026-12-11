@@ -16,8 +16,8 @@ android {
     applicationId = "com.freejharkhand.gk"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 4
+    versionName = "4.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -138,6 +138,11 @@ dependencies {
   // implementation(libs.retrofit)
   implementation(libs.play.services.ads)
   implementation(libs.user.messaging.platform)
+  constraints {
+    implementation(libs.androidx.fragment) {
+      because("Upgrade outdated transitive androidx.fragment:fragment:1.1.0 pulled in by Play Services Ads/Basement")
+    }
+  }
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

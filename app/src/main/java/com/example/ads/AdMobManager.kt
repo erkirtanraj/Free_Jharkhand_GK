@@ -25,10 +25,17 @@ import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoa
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class AdStatusState(
@@ -82,6 +89,9 @@ class AdMobManager(
     private var rewardedInterstitialAd: RewardedInterstitialAd? = null
     private var appOpenAd: AppOpenAd? = null
     private var appOpenLoadedAtMs: Long = 0L
+
+    private val reloadScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var autoReloadJob: Job? = null
 
     private val _status = MutableStateFlow(AdStatusState())
     val status: StateFlow<AdStatusState> = _status.asStateFlow()
@@ -207,7 +217,7 @@ class AdMobManager(
         _status.update { it.copy(isActiveTestRunning = running) }
     }
 
-    /** Policy gate for Adaptive Banner display. */
+    /** Policy gate for Adaptive Banner display across all screens. */
     fun canShowBanner(): Boolean =
         _status.value.canRequestAds && frequencyManager.canShowBanner()
 
@@ -265,6 +275,57 @@ class AdMobManager(
             Log.w(TAG, "Banner creation skipped safely: ${it.message}")
             onAdFailed(it.message ?: "Banner unavailable")
         }.getOrNull()
+    }
+
+    /**
+     * Reloads an existing Anchored Adaptive Banner [AdView] on the 30-second refresh cycle
+     * whenever ads are allowed by policy.
+     */
+    fun reloadBannerAdView(adView: AdView?) {
+        if (adView == null || !canShowBanner()) return
+        runCatching {
+            adView.loadAd(buildAdRequest())
+        }.onFailure {
+            Log.w(TAG, "Banner reload skipped safely: ${it.message}")
+        }
+    }
+
+    /**
+     * Starts a foreground-only periodic reload timer (every 30 seconds) that refreshes
+     * Native ads and retries/refreshes any unloaded full-screen ads while the app is visible.
+     */
+    fun onAppForegrounded() {
+        autoReloadJob?.cancel()
+        autoReloadJob = reloadScope.launch {
+            while (isActive) {
+                delay(AdConfig.AD_RELOAD_INTERVAL_MS)
+                reloadAllAds()
+            }
+        }
+    }
+
+    /**
+     * Pauses the periodic 30-second ad reload loop while the app is in the background.
+     */
+    fun onAppBackgrounded() {
+        autoReloadJob?.cancel()
+        autoReloadJob = null
+    }
+
+    /**
+     * Reloads Native ads and ensures Interstitial, Rewarded, Rewarded Interstitial,
+     * and App Open ads stay loaded and fresh. Skips refreshes while a full-screen ad
+     * is actively displayed.
+     */
+    fun reloadAllAds() {
+        val current = _status.value
+        if (!current.sdkInitialized || !current.canRequestAds) return
+        if (current.isShowingFullScreenAd) return
+        preloadNativeAd(forceRefresh = true)
+        preloadInterstitial()
+        preloadRewarded()
+        preloadRewardedInterstitial()
+        preloadAppOpen()
     }
 
     // --- 2. Interstitial Ads ---
@@ -568,6 +629,130 @@ class AdMobManager(
         }
     }
 
+    /**
+     * Shows a preloaded Rewarded Interstitial ad (or falls back to a preloaded Rewarded ad)
+     * before starting a test or navigating to the next page.
+     *
+     * Guarantees [onProceed] runs exactly once on dismissal, failure, or offline/unloaded state
+     * so buttons and navigation never stall.
+     */
+    fun showRewardedOrRewardedInterstitialThenProceed(
+        activity: Activity?,
+        onProceed: () -> Unit
+    ) {
+        val proceeded = AtomicBoolean(false)
+        fun safeProceed() {
+            if (proceeded.compareAndSet(false, true)) {
+                onProceed()
+            }
+        }
+
+        if (!isActivityUsable(activity) || !_status.value.canRequestAds || _status.value.isShowingFullScreenAd) {
+            preloadRewardedInterstitial()
+            preloadRewarded()
+            safeProceed()
+            return
+        }
+
+        val safeActivity = activity!!
+        val rInterstitial = rewardedInterstitialAd
+        if (rInterstitial != null) {
+            rInterstitial.fullScreenContentCallback = object : FullScreenContentCallback() {
+                override fun onAdShowedFullScreenContent() {
+                    _status.update { it.copy(isShowingFullScreenAd = true) }
+                }
+
+                override fun onAdDismissedFullScreenContent() {
+                    rewardedInterstitialAd = null
+                    _status.update {
+                        it.copy(
+                            rewardedInterstitialReady = false,
+                            isShowingFullScreenAd = false
+                        )
+                    }
+                    preloadRewardedInterstitial()
+                    safeProceed()
+                }
+
+                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                    Log.w(TAG, "Rewarded Interstitial transition failed: ${adError.message}")
+                    rewardedInterstitialAd = null
+                    _status.update {
+                        it.copy(
+                            rewardedInterstitialReady = false,
+                            isShowingFullScreenAd = false
+                        )
+                    }
+                    preloadRewardedInterstitial()
+                    safeProceed()
+                }
+            }
+            runCatching {
+                rInterstitial.show(safeActivity) { /* reward acknowledged; proceed on dismiss */ }
+            }.onFailure {
+                rewardedInterstitialAd = null
+                _status.update {
+                    it.copy(rewardedInterstitialReady = false, isShowingFullScreenAd = false)
+                }
+                preloadRewardedInterstitial()
+                safeProceed()
+            }
+            return
+        }
+
+        val rewarded = rewardedAd
+        if (rewarded != null) {
+            rewarded.fullScreenContentCallback = object : FullScreenContentCallback() {
+                override fun onAdShowedFullScreenContent() {
+                    _status.update { it.copy(isShowingFullScreenAd = true) }
+                }
+
+                override fun onAdDismissedFullScreenContent() {
+                    rewardedAd = null
+                    _status.update {
+                        it.copy(
+                            rewardedReady = false,
+                            isShowingFullScreenAd = false
+                        )
+                    }
+                    preloadRewarded()
+                    preloadRewardedInterstitial()
+                    safeProceed()
+                }
+
+                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                    Log.w(TAG, "Rewarded transition failed: ${adError.message}")
+                    rewardedAd = null
+                    _status.update {
+                        it.copy(
+                            rewardedReady = false,
+                            isShowingFullScreenAd = false
+                        )
+                    }
+                    preloadRewarded()
+                    preloadRewardedInterstitial()
+                    safeProceed()
+                }
+            }
+            runCatching {
+                rewarded.show(safeActivity) { /* reward acknowledged; proceed on dismiss */ }
+            }.onFailure {
+                rewardedAd = null
+                _status.update {
+                    it.copy(rewardedReady = false, isShowingFullScreenAd = false)
+                }
+                preloadRewarded()
+                safeProceed()
+            }
+            return
+        }
+
+        // Neither format is loaded yet (offline or still warming up) — preload & proceed immediately
+        preloadRewardedInterstitial()
+        preloadRewarded()
+        safeProceed()
+    }
+
     // --- 4. App Open Ads (4-hour freshness + cooldown) ---
 
     fun preloadAppOpen() {
@@ -660,9 +845,9 @@ class AdMobManager(
 
     // --- 5. Native Advanced Ads ---
 
-    fun preloadNativeAd() {
+    fun preloadNativeAd(forceRefresh: Boolean = false) {
         if (!_status.value.canRequestAds) return
-        if (_status.value.nativeAd != null) return
+        if (!forceRefresh && _status.value.nativeAd != null) return
         if (!isLoadingNative.compareAndSet(false, true)) return
 
         runCatching {
@@ -687,8 +872,9 @@ class AdMobManager(
         }
     }
 
-    /** Releases retained NativeAd resources cleanly. */
+    /** Releases retained NativeAd resources cleanly and stops periodic reloads. */
     fun release() {
+        onAppBackgrounded()
         runCatching { _status.value.nativeAd?.destroy() }
         interstitialAd = null
         rewardedAd = null

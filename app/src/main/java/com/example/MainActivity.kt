@@ -139,12 +139,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        val adMob = (application as JharkhandGkApplication).container.adMobManager
+        adMob.onAppForegrounded()
         // Show App Open ad only when returning from background (never on cold start splash or active quiz)
         if (hasResumedOnce) {
-            val adMob = (application as JharkhandGkApplication).container.adMobManager
             adMob.maybeShowAppOpen(this)
         }
         hasResumedOnce = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as JharkhandGkApplication).container.adMobManager.onAppBackgrounded()
     }
 }
 
@@ -181,13 +187,29 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
         val topLevelRoutes = remember { topLevelTabs.map { it.route }.toSet() }
         val showChromeNav = currentRoute in topLevelRoutes
 
+        fun runWithRewardedAd(onProceed: () -> Unit) {
+            viewModel.adMobManager.showRewardedOrRewardedInterstitialThenProceed(
+                activity = activity,
+                onProceed = onProceed
+            )
+        }
+
+        fun navigateNextPage(route: String) {
+            runWithRewardedAd {
+                navController.navigate(route)
+            }
+        }
+
         fun navigateTab(route: String) {
-            navController.navigate(route) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
+            if (route == currentRoute) return
+            runWithRewardedAd {
+                navController.navigate(route) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
                 }
-                launchSingleTop = true
-                restoreState = true
             }
         }
 
@@ -198,17 +220,20 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
             customTitleEn: String? = null,
             customTitleHi: String? = null
         ) {
-            val started = viewModel.startQuiz(
-                mode = mode,
-                subjectFilter = subjectId,
-                customQuestionIds = customIds,
-                customTitleEn = customTitleEn,
-                customTitleHi = customTitleHi
-            )
-            if (started) {
-                navController.navigate(AppRoutes.QUIZ)
-            } else {
-                scope.launch { snackbarHostState.showSnackbar("No questions available for this selection.") }
+            // Show Rewarded / Rewarded Interstitial first, then start timer & enter Quiz screen
+            runWithRewardedAd {
+                val started = viewModel.startQuiz(
+                    mode = mode,
+                    subjectFilter = subjectId,
+                    customQuestionIds = customIds,
+                    customTitleEn = customTitleEn,
+                    customTitleHi = customTitleHi
+                )
+                if (started) {
+                    navController.navigate(AppRoutes.QUIZ)
+                } else {
+                    scope.launch { snackbarHostState.showSnackbar("No questions available for this selection.") }
+                }
             }
         }
 
@@ -219,15 +244,17 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
             questionDate: String? = null,
             randomOrder: Boolean = false
         ) {
-            viewModel.startPractice(
-                subjectId = subjectId,
-                difficulty = null,
-                section = section,
-                examType = examType,
-                questionDate = questionDate,
-                randomOrder = randomOrder
-            )
-            navController.navigate(AppRoutes.PRACTICE)
+            runWithRewardedAd {
+                viewModel.startPractice(
+                    subjectId = subjectId,
+                    difficulty = null,
+                    section = section,
+                    examType = examType,
+                    questionDate = questionDate,
+                    randomOrder = randomOrder
+                )
+                navController.navigate(AppRoutes.PRACTICE)
+            }
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -289,13 +316,17 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                 isLoadingData = uiState.isLoading,
                                 onboardingCompleted = uiState.preferences.onboardingCompleted,
                                 onNavigateToOnboarding = {
-                                    navController.navigate(AppRoutes.ONBOARDING) {
-                                        popUpTo(AppRoutes.SPLASH) { inclusive = true }
+                                    runWithRewardedAd {
+                                        navController.navigate(AppRoutes.ONBOARDING) {
+                                            popUpTo(AppRoutes.SPLASH) { inclusive = true }
+                                        }
                                     }
                                 },
                                 onNavigateToHome = {
-                                    navController.navigate(AppRoutes.HOME) {
-                                        popUpTo(AppRoutes.SPLASH) { inclusive = true }
+                                    runWithRewardedAd {
+                                        navController.navigate(AppRoutes.HOME) {
+                                            popUpTo(AppRoutes.SPLASH) { inclusive = true }
+                                        }
                                     }
                                 }
                             )
@@ -307,9 +338,11 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                 language = uiState.preferences.language,
                                 onLanguageChange = viewModel::setLanguage,
                                 onFinish = {
-                                    viewModel.completeOnboarding()
-                                    navController.navigate(AppRoutes.HOME) {
-                                        popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
+                                    runWithRewardedAd {
+                                        viewModel.completeOnboarding()
+                                        navController.navigate(AppRoutes.HOME) {
+                                            popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
+                                        }
                                     }
                                 }
                             )
@@ -325,9 +358,9 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                 onOpenJharkhandGk = {
                                     launchPractice(section = QuestionSection.JHARKHAND_GK)
                                 },
-                                onOpenHistoryPyq = { navController.navigate(AppRoutes.HISTORY_PYQ) },
-                                onOpenDailyQuestions = { navController.navigate(AppRoutes.DAILY_QUESTIONS) },
-                                onOpenExamWise = { navController.navigate(AppRoutes.EXAM_WISE) },
+                                onOpenHistoryPyq = { navigateNextPage(AppRoutes.HISTORY_PYQ) },
+                                onOpenDailyQuestions = { navigateNextPage(AppRoutes.DAILY_QUESTIONS) },
+                                onOpenExamWise = { navigateNextPage(AppRoutes.EXAM_WISE) },
                                 onSyncNow = {
                                     viewModel.syncQuestionBankNow(force = true) { msg ->
                                         scope.launch { snackbarHostState.showSnackbar(msg) }
@@ -336,9 +369,9 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                 onOpenSubjects = { navigateTab(AppRoutes.SUBJECTS) },
                                 onOpenMockHub = { navigateTab(AppRoutes.MOCKS) },
                                 onOpenNotes = { navigateTab(AppRoutes.NOTES) },
-                                onOpenBookmarks = { navController.navigate(AppRoutes.BOOKMARKS) },
-                                onOpenHistory = { navController.navigate(AppRoutes.HISTORY) },
-                                onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) },
+                                onOpenBookmarks = { navigateNextPage(AppRoutes.BOOKMARKS) },
+                                onOpenHistory = { navigateNextPage(AppRoutes.HISTORY) },
+                                onOpenSettings = { navigateNextPage(AppRoutes.SETTINGS) },
                                 contentPadding = innerPadding
                             )
                         }
@@ -505,7 +538,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                 canShowAds = uiState.adStatus.canRequestAds,
                                 onReviewAnswers = {
                                     last?.let { viewModel.openAttemptForReview(it) }
-                                    navController.navigate(AppRoutes.REVIEW)
+                                    navigateNextPage(AppRoutes.REVIEW)
                                 },
                                 onRetake = {
                                     val mode = last?.let { QuizMode.fromId(it.modeId) } ?: QuizMode.DAILY_10
@@ -514,9 +547,11 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                     launchQuiz(mode, subj)
                                 },
                                 onGoHome = {
-                                    navController.navigate(AppRoutes.HOME) {
-                                        popUpTo(AppRoutes.HOME) { inclusive = false }
-                                        launchSingleTop = true
+                                    runWithRewardedAd {
+                                        navController.navigate(AppRoutes.HOME) {
+                                            popUpTo(AppRoutes.HOME) { inclusive = false }
+                                            launchSingleTop = true
+                                        }
                                     }
                                 }
                             )
@@ -566,8 +601,8 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                         composable(AppRoutes.NOTES) {
                             StudyNotesScreen(
                                 uiState = uiState,
-                                onOpenNote = { noteId -> navController.navigate(AppRoutes.noteDetail(noteId)) },
-                                onOpenNotePdf = { noteId -> navController.navigate(AppRoutes.pdfViewer(noteId)) },
+                                onOpenNote = { noteId -> navigateNextPage(AppRoutes.noteDetail(noteId)) },
+                                onOpenNotePdf = { noteId -> navigateNextPage(AppRoutes.pdfViewer(noteId)) },
                                 contentPadding = innerPadding
                             )
                         }
@@ -581,7 +616,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                             StudyNoteDetailScreen(
                                 note = note,
                                 language = uiState.preferences.language,
-                                onOpenPdf = { id -> navController.navigate(AppRoutes.pdfViewer(id)) },
+                                onOpenPdf = { id -> navigateNextPage(AppRoutes.pdfViewer(id)) },
                                 onPracticeSubject = { subj -> launchPractice(subj) },
                                 onBack = { navController.popBackStack() }
                             )
@@ -603,10 +638,10 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                         composable(AppRoutes.LIBRARY) {
                             LibraryHubScreen(
                                 uiState = uiState,
-                                onOpenBookmarks = { navController.navigate(AppRoutes.BOOKMARKS) },
-                                onOpenHistory = { navController.navigate(AppRoutes.HISTORY) },
-                                onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) },
-                                onOpenAbout = { navController.navigate(AppRoutes.ABOUT) },
+                                onOpenBookmarks = { navigateNextPage(AppRoutes.BOOKMARKS) },
+                                onOpenHistory = { navigateNextPage(AppRoutes.HISTORY) },
+                                onOpenSettings = { navigateNextPage(AppRoutes.SETTINGS) },
+                                onOpenAbout = { navigateNextPage(AppRoutes.ABOUT) },
                                 contentPadding = innerPadding
                             )
                         }
@@ -630,7 +665,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                 uiState = uiState,
                                 onOpenAttemptReview = { attempt ->
                                     viewModel.openAttemptForReview(attempt)
-                                    navController.navigate(AppRoutes.REVIEW)
+                                    navigateNextPage(AppRoutes.REVIEW)
                                 },
                                 onClearHistory = viewModel::clearHistory,
                                 onStartDailyQuiz = { launchQuiz(QuizMode.DAILY_10) },
@@ -664,7 +699,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                     }
                                 },
                                 onResetProgress = viewModel::resetAllProgress,
-                                onOpenAbout = { navController.navigate(AppRoutes.ABOUT) },
+                                onOpenAbout = { navigateNextPage(AppRoutes.ABOUT) },
                                 onBack = { navController.popBackStack() }
                             )
                         }

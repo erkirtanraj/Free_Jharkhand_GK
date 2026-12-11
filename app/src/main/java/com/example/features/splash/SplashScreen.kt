@@ -33,8 +33,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ads.AdaptiveBannerAdSlot
 import kotlinx.coroutines.delay
 
 @Composable
@@ -138,5 +140,13 @@ fun SplashScreen(
                 )
             }
         }
+
+        AdaptiveBannerAdSlot(
+            adLabel = "Ad",
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 8.dp)
+        )
     }
 }

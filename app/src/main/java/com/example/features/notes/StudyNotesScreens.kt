@@ -1,10 +1,8 @@
 package com.example.features.notes
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -35,7 +34,6 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -43,7 +41,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -58,18 +55,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.PdfStudyGenerator
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
 import com.example.models.StudyNote
 import com.example.models.SubjectId
 import com.example.providers.MainUiState
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppPrimaryButton
+import com.example.widgets.AppSecondaryButton
 import com.example.widgets.EmptyStateView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -109,7 +112,7 @@ fun StudyNotesScreen(
             start = 16.dp,
             end = 16.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
     ) {
         item {
             Column {
@@ -134,7 +137,7 @@ fun StudyNotesScreen(
                     placeholder = { Text(strings.searchNotesHint) },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = AppDesignTokens.ButtonShape
                 )
             }
         }
@@ -192,6 +195,10 @@ fun StudyNotesScreen(
                 )
             }
         }
+
+        item {
+            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
+        }
     }
 }
 
@@ -203,95 +210,80 @@ private fun StudyNoteCard(
     onOpenDetail: () -> Unit,
     onOpenPdf: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenDetail)
-            .testTag("study_note_card_${note.id}"),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    AppBlockSurface(
+        onClick = onOpenDetail,
+        modifier = Modifier.testTag("study_note_card_${note.id}")
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = note.examTag,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Schedule,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${note.readMinutes} min read",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = note.examTag,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = when (language) {
-                    AppLanguage.HINDI -> note.titleHi
-                    AppLanguage.ENGLISH -> note.titleEn
-                    AppLanguage.BILINGUAL -> "${note.titleHi}\n${note.titleEn}"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = if (language == AppLanguage.HINDI) note.summaryHi else note.summaryEn,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = onOpenDetail,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Read Notes")
-                }
-                OutlinedButton(
-                    onClick = onOpenPdf,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("open_pdf_btn_${note.id}"),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PictureAsPdf,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(pdfButtonLabel, maxLines = 1)
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Schedule,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "${note.readMinutes} min read",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = when (language) {
+                AppLanguage.HINDI -> note.titleHi
+                AppLanguage.ENGLISH -> note.titleEn
+                AppLanguage.BILINGUAL -> "${note.titleHi}\n${note.titleEn}"
+            },
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = if (language == AppLanguage.HINDI) note.summaryHi else note.summaryEn,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            AppPrimaryButton(
+                text = "Read Notes",
+                onClick = onOpenDetail,
+                leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
+                modifier = Modifier.weight(1f)
+            )
+            AppSecondaryButton(
+                text = pdfButtonLabel,
+                onClick = onOpenPdf,
+                leadingIcon = Icons.Filled.PictureAsPdf,
+                iconTint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("open_pdf_btn_${note.id}")
+            )
         }
     }
 }
@@ -355,47 +347,36 @@ fun StudyNoteDetailScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .testTag("study_note_detail_screen"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
+            AppBlockSurface(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = note.examTag,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = StringsProvider.pick(language, note.titleHi, note.titleEn),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = StringsProvider.pick(language, note.summaryHi, note.summaryEn),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
-                    )
-                }
+                Text(
+                    text = note.examTag,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = StringsProvider.pick(language, note.titleHi, note.titleEn),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = StringsProvider.pick(language, note.summaryHi, note.summaryEn),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
+                )
             }
 
-            // Bullet Points
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+            // Bullet Points Block
+            AppBlockSurface {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "Detailed Study Points",
                         style = MaterialTheme.typography.titleMedium,
@@ -424,18 +405,12 @@ fun StudyNoteDetailScreen(
                 }
             }
 
-            // Quick Revision Facts Table
+            // Quick Revision Facts Block
             if (note.quickFacts.isNotEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                AppBlockSurface(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = strings.revisionFacts,
                             style = MaterialTheme.typography.titleMedium,
@@ -472,30 +447,23 @@ fun StudyNoteDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(
+                AppPrimaryButton(
+                    text = strings.openPdfGuide,
                     onClick = { onOpenPdf(note.id) },
+                    leadingIcon = Icons.Filled.PictureAsPdf,
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
-                        .testTag("detail_open_pdf_btn"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(strings.openPdfGuide)
-                }
-                OutlinedButton(
+                        .testTag("detail_open_pdf_btn")
+                )
+                AppSecondaryButton(
+                    text = "Practice MCQs",
                     onClick = { onPracticeSubject(SubjectId.fromKey(note.subject)) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Filled.Quiz, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Practice MCQs")
-                }
+                    leadingIcon = Icons.Filled.Quiz,
+                    modifier = Modifier.weight(1f)
+                )
             }
+
+            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 }
@@ -567,6 +535,12 @@ fun LocalPdfViewerScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            AdaptiveBannerAdSlot(
+                adLabel = "Ad",
+                modifier = Modifier.navigationBarsPadding()
+            )
         }
     ) { innerPadding ->
         Box(
@@ -597,9 +571,9 @@ fun LocalPdfViewerScreen(
                         itemsIndexed(renderedPages) { index, bmp ->
                             Surface(
                                 modifier = Modifier.fillMaxWidth(zoomScale.coerceAtMost(1f)),
-                                shape = RoundedCornerShape(12.dp),
-                                shadowElevation = 4.dp,
-                                color = androidx.compose.ui.graphics.Color.White
+                                shape = AppDesignTokens.BlockShape,
+                                shadowElevation = 2.dp,
+                                color = Color.White
                             ) {
                                 Column {
                                     Image(

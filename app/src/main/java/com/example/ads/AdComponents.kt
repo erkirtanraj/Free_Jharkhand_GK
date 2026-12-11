@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,8 +36,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.widgets.AppDesignTokens
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
+import kotlinx.coroutines.delay
 
 /**
  * Provides the app-scoped [AdMobManager] to Compose ad slots without prop-drilling through every screen.
@@ -55,24 +59,21 @@ val LocalAdMobManager = staticCompositionLocalOf<AdMobManager?> { null }
  */
 @Composable
 fun AdaptiveBannerAdSlot(
-    canShowAds: Boolean,
-    adLabel: String,
+    canShowAds: Boolean = true,
+    adLabel: String = "Ad",
     modifier: Modifier = Modifier,
     adMobManager: AdMobManager? = LocalAdMobManager.current
 ) {
     val managerStatus = adMobManager?.status?.collectAsStateWithLifecycle()?.value
     val isAllowedByPolicy = canShowAds &&
         (adMobManager?.canShowBanner() ?: true) &&
-        (managerStatus?.isActiveTestRunning != true)
+        (managerStatus?.canRequestAds != false)
 
     if (!isAllowedByPolicy) return
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var isLoaded by remember { mutableStateOf(false) }
-    var hasFailed by remember { mutableStateOf(false) }
-
-    if (hasFailed) return
 
     val adView = remember(context, adMobManager) {
         val displayMetrics = context.resources.displayMetrics
@@ -84,11 +85,19 @@ fun AdaptiveBannerAdSlot(
             context = context,
             adWidthDp = adWidthDp,
             onAdLoaded = { isLoaded = true },
-            onAdFailed = {
-                isLoaded = false
-                hasFailed = true
-            }
+            onAdFailed = { isLoaded = false }
         )
+    }
+
+    LaunchedEffect(adView, lifecycleOwner, adMobManager) {
+        if (adView == null) return@LaunchedEffect
+        val manager = adMobManager ?: AdMobManager(context.applicationContext)
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(AdConfig.AD_RELOAD_INTERVAL_MS)
+                manager.reloadBannerAdView(adView)
+            }
+        }
     }
 
     DisposableEffect(adView, lifecycleOwner) {
@@ -114,9 +123,9 @@ fun AdaptiveBannerAdSlot(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("adaptive_banner_ad_slot"),
-        shape = RoundedCornerShape(14.dp),
+        shape = AppDesignTokens.BlockShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(AppDesignTokens.BlockBorderWidth, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -169,9 +178,9 @@ fun NativeAdCardSlot(
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .testTag("native_ad_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = AppDesignTokens.BlockShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(AppDesignTokens.BlockBorderWidth, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -245,6 +254,10 @@ fun NativeAdCardSlot(
                             callToActionView = btn
                             setNativeAd(nativeAd)
                         }
+                    },
+                    update = { adView ->
+                        (adView.callToActionView as? android.widget.Button)?.text = ctaLabel
+                        adView.setNativeAd(nativeAd)
                     },
                     modifier = Modifier.fillMaxWidth()
                 )

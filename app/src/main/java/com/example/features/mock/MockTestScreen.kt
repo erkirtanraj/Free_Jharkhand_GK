@@ -1,9 +1,6 @@
 package com.example.features.mock
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,9 +21,6 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -35,17 +28,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ads.AdaptiveBannerAdSlot
 import com.example.localization.StringsProvider
-import com.example.models.AppLanguage
 import com.example.models.QuizMode
 import com.example.providers.MainUiState
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppIconBadge
+import com.example.widgets.AppPrimaryButton
 
 @Composable
 fun MockTestScreen(
@@ -75,7 +71,7 @@ fun MockTestScreen(
             start = 16.dp,
             end = 16.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
     ) {
         item {
             Column {
@@ -89,7 +85,7 @@ fun MockTestScreen(
                     text = StringsProvider.pickInline(
                         lang,
                         "JPSC व JSSC परीक्षा पैटर्न पर आधारित पूर्ण ऑफ़लाइन टेस्ट सीरीज़",
-                        "Exam-grade offline tests with random question sets, countdown timer & zero ads during tests"
+                        "Exam-grade offline tests with random question sets, countdown timer & detailed review"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -97,18 +93,13 @@ fun MockTestScreen(
             }
         }
 
-        // Negative Marking Configuration Bar
+        // Negative Marking Configuration Block
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            AppBlockSurface(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -137,7 +128,7 @@ fun MockTestScreen(
             }
         }
 
-        // 4 Official Timed Test Modes
+        // 4 Official Timed Test Modes (Identical Blocks & Buttons)
         item {
             MockTestModeCard(
                 mode = QuizMode.DAILY_10,
@@ -190,64 +181,53 @@ fun MockTestScreen(
             )
         }
 
-        // User-Initiated Rewarded Ad Bonus Strategy Card (Strictly Outside Active Tests)
+        // User-Initiated Rewarded Ad Bonus Strategy Block (Identical Block & Button)
         item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("rewarded_bonus_card"),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.tertiaryContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            AppBlockSurface(
+                modifier = Modifier.testTag("rewarded_bonus_card")
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = if (uiState.progress.unlockedRevisionBonus) Icons.Filled.Verified else Icons.Filled.EmojiEvents,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (uiState.progress.unlockedRevisionBonus) {
-                                "Unlocked: JPSC & JSSC Topper Exam Blueprint"
-                            } else {
-                                "Optional Bonus: Topper Revision Blueprint"
-                            },
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (uiState.progress.unlockedRevisionBonus) {
-                        Text(
-                            text = "• JPSC Paper-II High-Yield Split: CNT & SPT Acts (12 Qs), Jharkhand History & Revolts (15 Qs), Tribal Governance (8 Qs), Geography & Minerals (15 Qs), Culture & Literature (16 Qs).\n" +
-                                "• Exam Strategy: Attempt assured static facts first; skip blind guesses when -0.5 negative marking is active; revise bookmarked mistakes daily.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    } else {
-                        Text(
-                            text = "Watch a short optional Rewarded Ad to unlock our JPSC Paper-II weightage & negative-marking blueprint (never shown during active exams).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Button(
-                            onClick = onWatchRewardedForBonus,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiary,
-                                contentColor = MaterialTheme.colorScheme.onTertiary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.testTag("watch_rewarded_ad_btn")
-                        ) {
-                            Icon(Icons.Filled.PlayCircle, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Watch Ad to Unlock Blueprint")
-                        }
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIconBadge(
+                        icon = if (uiState.progress.unlockedRevisionBonus) Icons.Filled.Verified else Icons.Filled.EmojiEvents,
+                        contentDescription = null,
+                        accentColor = MaterialTheme.colorScheme.tertiary
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = if (uiState.progress.unlockedRevisionBonus) {
+                            "Unlocked: JPSC & JSSC Topper Exam Blueprint"
+                        } else {
+                            "Optional Bonus: Topper Revision Blueprint"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                if (uiState.progress.unlockedRevisionBonus) {
+                    Text(
+                        text = "• JPSC Paper-II High-Yield Split: CNT & SPT Acts (12 Qs), Jharkhand History & Revolts (15 Qs), Tribal Governance (8 Qs), Geography & Minerals (15 Qs), Culture & Literature (16 Qs).\n" +
+                            "• Exam Strategy: Attempt assured static facts first; skip blind guesses when -0.5 negative marking is active; revise bookmarked mistakes daily.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = "Watch a short optional Rewarded Ad to unlock our JPSC Paper-II weightage & negative-marking blueprint.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    AppPrimaryButton(
+                        text = "Watch Ad to Unlock Blueprint",
+                        onClick = onWatchRewardedForBonus,
+                        leadingIcon = Icons.Filled.PlayCircle,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("watch_rewarded_ad_btn")
+                    )
                 }
             }
         }
@@ -272,90 +252,81 @@ private fun MockTestModeCard(
     bestScoreText: String?,
     onStart: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("mock_card_${mode.id}"),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    AppBlockSurface(
+        modifier = Modifier.testTag("mock_card_${mode.id}")
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = accent.copy(alpha = 0.14f)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = accent.copy(alpha = 0.14f)
-                ) {
-                    Text(
-                        text = badge,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
                 Text(
-                    text = "${mode.questionCount} Qs • ${mode.durationMinutes} min",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(accent.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (bestScoreText != null) {
-                        Text(
-                            text = bestScoreText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
+                text = "${mode.questionCount} Qs • ${mode.durationMinutes} min",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(14.dp))
+        }
 
-            Button(
-                onClick = onStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
-                    .testTag("start_mock_${mode.id}"),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Start ${mode.questionCount}-Question Test", fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppIconBadge(
+                icon = icon,
+                contentDescription = title,
+                accentColor = accent
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (bestScoreText != null) {
+                    Text(
+                        text = bestScoreText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+
+        AppPrimaryButton(
+            text = "Start ${mode.questionCount}-Question Test",
+            onClick = onStart,
+            leadingIcon = Icons.Filled.PlayArrow,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("start_mock_${mode.id}")
+        )
     }
 }

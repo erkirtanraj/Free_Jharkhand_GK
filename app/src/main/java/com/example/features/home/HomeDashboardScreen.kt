@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
@@ -25,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
@@ -36,8 +36,6 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,6 +64,11 @@ import com.example.models.QuestionSection
 import com.example.models.QuizMode
 import com.example.models.SubjectId
 import com.example.providers.MainUiState
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppGridBlockTile
+import com.example.widgets.AppIconBadge
+import com.example.widgets.AppPrimaryButton
 import com.example.widgets.LanguageSelectorPill
 import com.example.widgets.MetricChipTile
 import com.example.widgets.SectionHeaderRow
@@ -104,7 +106,7 @@ fun HomeDashboardScreen(
             start = 16.dp,
             end = 16.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Top Brand Bar + Language Switch
         item {
@@ -126,7 +128,9 @@ fun HomeDashboardScreen(
                         text = strings.appSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -151,8 +155,9 @@ fun HomeDashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("daily_quiz_hero_card"),
-                shape = RoundedCornerShape(24.dp),
-                shadowElevation = 4.dp
+                shape = AppDesignTokens.BlockShape,
+                shadowElevation = 2.dp,
+                border = BorderStroke(AppDesignTokens.BlockBorderWidth, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Image(
@@ -161,12 +166,12 @@ fun HomeDashboardScreen(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(215.dp)
+                            .height(220.dp)
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(215.dp)
+                            .height(220.dp)
                             .background(
                                 Brush.verticalGradient(
                                     colors = listOf(
@@ -179,7 +184,7 @@ fun HomeDashboardScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
+                            .padding(AppDesignTokens.BlockPadding),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
@@ -211,48 +216,42 @@ fun HomeDashboardScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(22.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
 
                         Text(
                             text = strings.dailyQuizTitle,
                             style = MaterialTheme.typography.headlineMedium,
                             color = Color.White,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = strings.dailyQuizDesc,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFE3EFE7)
+                            color = Color(0xFFE3EFE7),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        Button(
+                        AppPrimaryButton(
+                            text = strings.startNow,
                             onClick = { onStartQuiz(QuizMode.DAILY_10, null) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFD95B34),
-                                contentColor = Color.White
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.testTag("start_daily_quiz_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = strings.startNow,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                            leadingIcon = Icons.Filled.PlayArrow,
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("start_daily_quiz_button")
+                        )
                     }
                 }
             }
         }
 
-        // Streak, Accuracy & Solved Metrics Strip
+        // Streak, Accuracy & Solved Metrics Strip (3 Identical Blocks)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -282,25 +281,19 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Excel Question Bank Sync Status Pill + 4 Core Excel Sections
+        // Excel Question Bank Sync Status Block + 4 Core Excel Sections (Identical Grid Blocks)
         item {
             val gkCount = uiState.sectionCounts[QuestionSection.JHARKHAND_GK] ?: 0
             val historyPyqCount = uiState.sectionCounts[QuestionSection.HISTORY_PYQ] ?: 0
             val dailyCount = uiState.sectionCounts[QuestionSection.DAILY_QUESTION] ?: 0
             val examTypeCount = uiState.sectionCounts[QuestionSection.EXAM_TYPE] ?: 0
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("home_sync_status_card"),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            AppBlockSurface(
+                modifier = Modifier.testTag("home_sync_status_card"),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -308,19 +301,22 @@ fun HomeDashboardScreen(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.CloudDone,
+                        AppIconBadge(
+                            icon = Icons.Filled.CloudDone,
                             contentDescription = "Question bank status",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            size = AppDesignTokens.IconBadgeSmallSize,
+                            iconSize = 18.dp
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Excel Bank v${uiState.syncState.localVersion} • ${uiState.allQuestions.size} Active Qs",
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = uiState.syncState.statusMessage,
@@ -364,21 +360,21 @@ fun HomeDashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DashboardSubjectTile(
+                    AppGridBlockTile(
                         title = StringsProvider.pickInline(lang, "झारखंड सामान्य ज्ञान", "Jharkhand GK"),
                         subtitle = "$gkCount Active Qs",
                         icon = Icons.AutoMirrored.Filled.MenuBook,
-                        accent = Color(0xFF145A32),
+                        accentColor = Color(0xFF145A32),
                         onClick = onOpenJharkhandGk,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("section_card_jharkhand_gk")
                     )
-                    DashboardSubjectTile(
+                    AppGridBlockTile(
                         title = StringsProvider.pickInline(lang, "इतिहास PYQ", "History PYQ"),
                         subtitle = "$historyPyqCount PYQs",
                         icon = Icons.Filled.HistoryEdu,
-                        accent = Color(0xFFC84B28),
+                        accentColor = Color(0xFFC84B28),
                         onClick = onOpenHistoryPyq,
                         modifier = Modifier
                             .weight(1f)
@@ -389,21 +385,21 @@ fun HomeDashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DashboardSubjectTile(
+                    AppGridBlockTile(
                         title = StringsProvider.pickInline(lang, "दैनिक प्रश्न", "Daily Question"),
                         subtitle = "$dailyCount Dated Qs",
                         icon = Icons.Filled.CalendarMonth,
-                        accent = Color(0xFF1B4F72),
+                        accentColor = Color(0xFF1B4F72),
                         onClick = onOpenDailyQuestions,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("section_card_daily_question")
                     )
-                    DashboardSubjectTile(
+                    AppGridBlockTile(
                         title = StringsProvider.pickInline(lang, "परीक्षा-वार प्रश्न", "Exam Wise Questions"),
                         subtitle = "${ExamTypeCatalog.supportedExamTypes.size} Exams • $examTypeCount Qs",
                         icon = Icons.Filled.School,
-                        accent = Color(0xFF7D3C98),
+                        accentColor = Color(0xFF7D3C98),
                         onClick = onOpenExamWise,
                         modifier = Modifier
                             .weight(1f)
@@ -413,31 +409,29 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Primary Exam Preparation Shortcuts (Practice, Mock Tests, Bookmarks, History)
+        // Primary Exam Preparation Shortcuts (Identical Grid & Compact Blocks)
         item {
             SectionHeaderRow(title = strings.quickActions)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                QuickActionCard(
+                AppGridBlockTile(
                     title = strings.practiceTitle,
                     subtitle = strings.practiceDesc,
                     icon = Icons.Filled.Quiz,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    accentColor = MaterialTheme.colorScheme.primary,
                     onClick = { onOpenPractice(null) },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("home_practice_card")
                 )
-                QuickActionCard(
+                AppGridBlockTile(
                     title = strings.mockTestsTitle,
                     subtitle = strings.mockTestsDesc,
                     icon = Icons.AutoMirrored.Filled.Assignment,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    accentColor = MaterialTheme.colorScheme.secondary,
                     onClick = onOpenMockHub,
                     modifier = Modifier
                         .weight(1f)
@@ -447,19 +441,21 @@ fun HomeDashboardScreen(
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                CompactShortcutChip(
+                CompactShortcutBlock(
                     title = "${strings.bookmarksTitle} (${uiState.progress.bookmarkedQuestionIds.size})",
                     icon = Icons.Filled.Bookmark,
+                    accentColor = MaterialTheme.colorScheme.secondary,
                     onClick = onOpenBookmarks,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("home_bookmarks_chip")
                 )
-                CompactShortcutChip(
+                CompactShortcutBlock(
                     title = "${strings.historyTitle} (${uiState.progress.quizHistory.size})",
                     icon = Icons.Filled.History,
+                    accentColor = MaterialTheme.colorScheme.primary,
                     onClick = onOpenHistory,
                     modifier = Modifier
                         .weight(1f)
@@ -468,7 +464,7 @@ fun HomeDashboardScreen(
             }
         }
 
-        // All 9 Jharkhand GK Study Categories (8 Subjects + Important Notes)
+        // All 9 Jharkhand GK Study Categories (8 Identical Subject Blocks + Important Notes Block)
         item {
             SectionHeaderRow(
                 title = strings.subjectsHeader,
@@ -486,7 +482,7 @@ fun HomeDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         pair.forEach { subject ->
-                            DashboardSubjectTile(
+                            AppGridBlockTile(
                                 title = when (lang) {
                                     AppLanguage.HINDI -> subject.titleHi
                                     AppLanguage.ENGLISH -> subject.titleEn
@@ -498,7 +494,7 @@ fun HomeDashboardScreen(
                                     AppLanguage.BILINGUAL -> "${subject.titleEn} • ${subject.totalQuestions} Qs"
                                 },
                                 icon = subjectIconFor(subject.id),
-                                accent = Color(subject.accentHex),
+                                accentColor = Color(subject.accentHex),
                                 onClick = { onOpenPractice(subject.id) },
                                 modifier = Modifier
                                     .weight(1f)
@@ -511,51 +507,42 @@ fun HomeDashboardScreen(
                     }
                 }
 
-                // Important Notes & Offline PDFs Card (9th Dashboard Module)
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenNotes() }
-                        .testTag("home_important_notes_card"),
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                // Important Notes & Offline PDFs Block (Matches Identical Block System)
+                AppBlockSurface(
+                    onClick = onOpenNotes,
+                    modifier = Modifier.testTag("home_important_notes_card")
                 ) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.tertiary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Description,
-                                contentDescription = strings.importantNotesTitle,
-                                tint = MaterialTheme.colorScheme.onTertiary
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
+                        AppIconBadge(
+                            icon = Icons.Filled.Description,
+                            contentDescription = strings.importantNotesTitle,
+                            accentColor = MaterialTheme.colorScheme.tertiary
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = strings.importantNotesTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${uiState.studyNotes.size} Topic Guides • Built-in Offline PDF Viewer",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                            imageVector = Icons.Filled.ChevronRight,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -570,7 +557,7 @@ fun HomeDashboardScreen(
             )
         }
 
-        // Adaptive Banner Ad placement below content fold (never during tests)
+        // Adaptive Banner Ad placement below content fold
         item {
             AdaptiveBannerAdSlot(
                 canShowAds = uiState.adStatus.canRequestAds,
@@ -581,135 +568,41 @@ fun HomeDashboardScreen(
 }
 
 @Composable
-private fun QuickActionCard(
+private fun CompactShortcutBlock(
     title: String,
-    subtitle: String,
     icon: ImageVector,
-    containerColor: Color,
-    contentColor: Color,
+    accentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = containerColor
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(contentColor.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = contentColor,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = contentColor.copy(alpha = 0.82f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun CompactShortcutChip(
-    title: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        modifier = modifier
+            .height(AppDesignTokens.CompactBlockHeight)
+            .clickable(onClick = onClick),
+        shape = AppDesignTokens.BlockShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        tonalElevation = 1.dp,
+        border = BorderStroke(AppDesignTokens.BlockBorderWidth, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
+            AppIconBadge(
+                icon = icon,
                 contentDescription = title,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+                accentColor = accentColor,
+                size = AppDesignTokens.IconBadgeSmallSize,
+                iconSize = 18.dp
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun DashboardSubjectTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accent,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

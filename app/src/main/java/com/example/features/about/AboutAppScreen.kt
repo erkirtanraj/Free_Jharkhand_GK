@@ -1,6 +1,5 @@
 package com.example.features.about
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,9 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.AppConfig
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,18 +72,18 @@ fun AboutAppScreen(
                 .padding(16.dp)
                 .testTag("about_app_screen"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
         ) {
             Surface(
                 modifier = Modifier.size(88.dp),
-                shape = RoundedCornerShape(22.dp),
-                shadowElevation = 4.dp
+                shape = AppDesignTokens.BlockShape,
+                shadowElevation = 2.dp
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_jharkhand_gk_fg_1795108347617),
                     contentDescription = "Jharkhand GK logo",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.clip(RoundedCornerShape(22.dp))
+                    modifier = Modifier.clip(AppDesignTokens.BlockShape)
                 )
             }
 
@@ -109,8 +110,8 @@ fun AboutAppScreen(
             )
 
             AboutInfoCard(
-                title = "Responsible AdMob Integration",
-                body = "Powered by Google Mobile Ads SDK with UMP consent support, strict frequency caps, clear 'Sponsored • Ad' distinction, and a hard guarantee that ads are never displayed during active quizzes or mock tests."
+                title = "AdMob Integration",
+                body = "Powered by Google Mobile Ads SDK with UMP consent support, clear 'Ad' labeling, adaptive banners across screens, and rewarded/rewarded-interstitial transitions with seamless offline fallback."
             )
 
             AboutInfoCard(
@@ -130,31 +131,26 @@ fun AboutAppScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
+
+            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 }
 
 @Composable
 private fun AboutInfoCard(title: String, body: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    AppBlockSurface {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

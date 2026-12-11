@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 class AdMobManagerTest {
 
     @Test
-    fun `active test suppresses banner interstitial rewarded and app open ads`() {
+    fun `active test allows bottom banner while suppressing mid-test interstitial and app open popups`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = AdMobManager(context)
 
@@ -28,18 +28,15 @@ class AdMobManagerTest {
         assertTrue(manager.canShowRewarded())
         assertFalse(manager.status.value.isActiveTestRunning)
 
-        // Start timed quiz/mock test — ALL ad formats must be blocked immediately
+        // Start timed quiz/mock test — bottom banners stay eligible while surprise full-screen popups stay paused
         manager.setActiveTestRunning(true)
         assertTrue(manager.status.value.isActiveTestRunning)
-        assertFalse(manager.canShowBanner())
+        assertTrue(manager.canShowBanner())
         assertFalse(manager.canShowInterstitial())
         assertFalse(manager.canShowRewarded())
         assertFalse(manager.frequencyManager.canShowAppOpen())
 
-        // Banner creation must return null while active test is running
-        assertNull(manager.createAndLoadBannerAdView(context, adWidthDp = 360))
-
-        // End active test — ad eligibility restored
+        // End active test — full-screen ad eligibility restored
         manager.setActiveTestRunning(false)
         assertFalse(manager.status.value.isActiveTestRunning)
         assertTrue(manager.canShowBanner())
@@ -107,6 +104,16 @@ class AdMobManagerTest {
         )
         assertFalse(rewardEarned)
         assertTrue("Rewarded ad must gracefully invoke onOfflineFallback when unavailable", offlineFallbackTriggered)
+
+        var transitionProceedCount = 0
+        manager.showRewardedOrRewardedInterstitialThenProceed(activity = null) {
+            transitionProceedCount++
+        }
+        assertEquals(
+            "Rewarded/Rewarded-Interstitial transition must invoke onProceed exactly once when unloaded",
+            1,
+            transitionProceedCount
+        )
     }
 
     @Test
@@ -117,8 +124,28 @@ class AdMobManagerTest {
         assertTrue(AdConfig.rewardedAdUnitId.startsWith("ca-app-pub-3940256099942544/"))
 
         assertEquals("ca-app-pub-1497999769346566~5037716904", AdConfig.ADMOB_APP_ID)
-        assertEquals("ca-app-pub-1497999769346566/9102899082", AdConfig.PROD_BANNER_ID)
-        assertEquals("ca-app-pub-1497999769346566/1633979317", AdConfig.PROD_INTERSTITIAL_ID)
-        assertEquals("ca-app-pub-1497999769346566/1098471896", AdConfig.PROD_REWARDED_ID)
+        assertEquals("ca-app-pub-1497999769346566/3766977192", AdConfig.PROD_APP_OPEN_ID)
+        assertEquals("ca-app-pub-1497999769346566/3500605072", AdConfig.PROD_BANNER_ID)
+        assertEquals("ca-app-pub-1497999769346566/3309033383", AdConfig.PROD_INTERSTITIAL_ID)
+        assertEquals("ca-app-pub-1497999769346566/4866812586", AdConfig.PROD_NATIVE_ID)
+        assertEquals("ca-app-pub-1497999769346566/3251971878", AdConfig.PROD_REWARDED_ID)
+        assertEquals("ca-app-pub-1497999769346566/1310710956", AdConfig.PROD_REWARDED_INTERSTITIAL_ID)
+    }
+
+    @Test
+    fun `auto reload uses 30 second interval and handles foreground background transitions safely`() {
+        assertEquals(30_000L, AdConfig.AD_RELOAD_INTERVAL_MS)
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = AdMobManager(context)
+
+        manager.onAppForegrounded()
+        manager.reloadAllAds()
+        manager.reloadBannerAdView(null)
+        manager.onAppBackgrounded()
+        manager.release()
+
+        assertNull(manager.status.value.nativeAd)
+        assertFalse(manager.status.value.isShowingFullScreenAd)
     }
 }

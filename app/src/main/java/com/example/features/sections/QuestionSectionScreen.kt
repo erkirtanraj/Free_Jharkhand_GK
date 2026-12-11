@@ -1,6 +1,5 @@
 package com.example.features.sections
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -24,13 +21,11 @@ import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,11 +40,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ads.AdaptiveBannerAdSlot
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
 import com.example.models.QuestionSection
 import com.example.models.SubjectId
 import com.example.providers.MainUiState
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppPrimaryButton
+import com.example.widgets.AppSecondaryButton
 import com.example.widgets.EmptyStateView
 
 /**
@@ -136,67 +136,55 @@ fun QuestionSectionScreen(
                 .padding(innerPadding)
                 .testTag("section_screen_${section.key}"),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
         ) {
-            // Action Hero Card
+            // Action Hero Block
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                AppBlockSurface(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = if (section == QuestionSection.DAILY_QUESTION) {
-                                "Date-wise curated daily questions directly from your Excel 'Daily Question' sheet."
-                            } else {
-                                "Previous-year Jharkhand History & exam questions with Exam Name and Year from Excel."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                    Text(
+                        text = if (section == QuestionSection.DAILY_QUESTION) {
+                            "Date-wise curated daily questions directly from your Excel 'Daily Question' sheet."
+                        } else {
+                            "Previous-year Jharkhand History & exam questions with Exam Name and Year from Excel."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AppSecondaryButton(
+                            text = "Practice",
+                            onClick = { onStartPractice(selectedSubject, selectedDate, false) },
+                            leadingIcon = Icons.Filled.Quiz,
+                            enabled = filteredQuestions.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { onStartPractice(selectedSubject, selectedDate, false) },
-                                enabled = filteredQuestions.isNotEmpty(),
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Filled.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Practice", maxLines = 1)
-                            }
-                            OutlinedButton(
-                                onClick = { onStartPractice(selectedSubject, selectedDate, true) },
-                                enabled = filteredQuestions.isNotEmpty(),
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Random", maxLines = 1)
-                            }
-                            Button(
-                                onClick = {
-                                    onStartQuiz(
-                                        "$titleEn Test",
-                                        "$titleHi टेस्ट",
-                                        filteredQuestions.map { it.id }
-                                    )
-                                },
-                                enabled = filteredQuestions.isNotEmpty(),
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Quiz", maxLines = 1)
-                            }
-                        }
+                        AppSecondaryButton(
+                            text = "Random",
+                            onClick = { onStartPractice(selectedSubject, selectedDate, true) },
+                            leadingIcon = Icons.Filled.Shuffle,
+                            enabled = filteredQuestions.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                        )
+                        AppPrimaryButton(
+                            text = "Quiz",
+                            onClick = {
+                                onStartQuiz(
+                                    "$titleEn Test",
+                                    "$titleHi टेस्ट",
+                                    filteredQuestions.map { it.id }
+                                )
+                            },
+                            leadingIcon = Icons.Filled.PlayArrow,
+                            enabled = filteredQuestions.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -291,56 +279,53 @@ fun QuestionSectionScreen(
                 }
             } else {
                 itemsIndexed(filteredQuestions, key = { _, q -> q.id }) { idx, q ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "#${idx + 1} • ${q.id}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                val metaBadge = when (section) {
-                                    QuestionSection.DAILY_QUESTION -> q.questionDate ?: q.subject
-                                    QuestionSection.HISTORY_PYQ -> listOfNotNull(q.examName, q.examYear).joinToString(" • ")
-                                    else -> q.examCategory
-                                }
-                                if (metaBadge.isNotBlank()) {
-                                    Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer
-                                    ) {
-                                        Text(
-                                            text = metaBadge,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
+                    AppBlockSurface {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "#${idx + 1} • ${q.id}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            val metaBadge = when (section) {
+                                QuestionSection.DAILY_QUESTION -> q.questionDate ?: q.subject
+                                QuestionSection.HISTORY_PYQ -> listOfNotNull(q.examName, q.examYear).joinToString(" • ")
+                                else -> q.examCategory
+                            }
+                            if (metaBadge.isNotBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                ) {
+                                    Text(
+                                        text = metaBadge,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = when (lang) {
-                                    AppLanguage.HINDI -> q.questionHi
-                                    AppLanguage.ENGLISH -> q.questionEn
-                                    AppLanguage.BILINGUAL -> "${q.questionHi}\n${q.questionEn}"
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = when (lang) {
+                                AppLanguage.HINDI -> q.questionHi
+                                AppLanguage.ENGLISH -> q.questionEn
+                                AppLanguage.BILINGUAL -> "${q.questionHi}\n${q.questionEn}"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
+            }
+
+            item {
+                AdaptiveBannerAdSlot(adLabel = StringsProvider.forLanguage(lang).adLabel)
             }
         }
     }

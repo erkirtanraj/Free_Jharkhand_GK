@@ -3,8 +3,6 @@ package com.example.features.settings
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,37 +12,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Rule
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Rule
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,11 +50,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ads.AdConfig
+import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.AppConfig
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
@@ -69,6 +64,11 @@ import com.example.models.AppThemeMode
 import com.example.models.QuestionSection
 import com.example.providers.MainUiState
 import com.example.ui.theme.WrongRed
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppIconBadge
+import com.example.widgets.AppPrimaryButton
+import com.example.widgets.AppSecondaryButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -155,9 +155,9 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .testTag("settings_screen"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
         ) {
-            // Language Card
+            // Language Block
             SettingsSectionCard(title = strings.languageSetting, icon = Icons.Filled.Language) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -180,7 +180,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Theme Card
+            // Theme Block
             SettingsSectionCard(title = strings.themeSetting, icon = Icons.Filled.DarkMode) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -203,8 +203,8 @@ fun SettingsScreen(
                 }
             }
 
-            // Negative Marking Default
-            SettingsSectionCard(title = "Exam Scoring", icon = Icons.Filled.Rule) {
+            // Negative Marking Default Block
+            SettingsSectionCard(title = "Exam Scoring", icon = Icons.AutoMirrored.Filled.Rule) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -230,7 +230,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Excel Question Bank Sync Card
+            // Excel Question Bank Sync Block
             SettingsSectionCard(title = "Excel Question Bank Sync", icon = Icons.Filled.CloudSync) {
                 val gkCount = uiState.sectionCounts[QuestionSection.JHARKHAND_GK] ?: 0
                 val pyqCount = uiState.sectionCounts[QuestionSection.HISTORY_PYQ] ?: 0
@@ -272,16 +272,18 @@ fun SettingsScreen(
                     label = { Text("Spreadsheet CSV / Firebase Hosting URL (HTTPS)") },
                     placeholder = { Text("https://docs.google.com/spreadsheets/.../export?format=csv") },
                     singleLine = true,
+                    shape = AppDesignTokens.ButtonShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("settings_sync_url_input")
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
+                    AppSecondaryButton(
+                        text = "Save URL",
                         onClick = {
                             val saved = onSaveSyncUrl(syncUrlDraft)
                             scope.launch {
@@ -294,57 +296,41 @@ fun SettingsScreen(
                                 )
                             }
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        leadingIcon = Icons.Filled.Save,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("settings_save_url_btn")
-                    ) {
-                        Text("Save URL")
-                    }
-                    Button(
+                    )
+                    AppPrimaryButton(
+                        text = "Sync Now",
                         onClick = {
                             onSyncNow { msg ->
                                 scope.launch { snackbarHostState.showSnackbar(msg) }
                             }
                         },
-                        enabled = !uiState.syncState.isSyncing,
-                        shape = RoundedCornerShape(12.dp),
+                        leadingIcon = Icons.Filled.Sync,
+                        isLoading = uiState.syncState.isSyncing,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("settings_sync_now_btn")
-                    ) {
-                        if (uiState.syncState.isSyncing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Sync Now")
-                    }
+                    )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
+                Spacer(modifier = Modifier.height(10.dp))
+                AppSecondaryButton(
+                    text = "Import Local Spreadsheet (.csv)",
                     onClick = {
                         csvPickerLauncher.launch(
                             arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*")
                         )
                     },
-                    shape = RoundedCornerShape(12.dp),
+                    leadingIcon = Icons.Filled.UploadFile,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("settings_import_csv_btn")
-                ) {
-                    Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Import Local Spreadsheet (.csv)")
-                }
+                )
             }
 
-            // AdMob & Privacy Consent Card
+            // AdMob & Privacy Consent Block
             SettingsSectionCard(title = strings.privacyConsentSetting, icon = Icons.Filled.PrivacyTip) {
                 Text(
                     text = "Ad Mode: ${if (AdConfig.isUsingTestAds) "Google Test Ad Unit IDs (Development)" else "Production AdMob IDs"} • ${uiState.adStatus.lastStatusNote}",
@@ -353,39 +339,41 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Ads are strictly paused during active quizzes & mock tests and subject to strict frequency caps.",
+                    text = "AdMob banners, native ads, rewarded/rewarded-interstitial transitions, interstitials, and app-open ads are active with UMP consent support.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                Button(
+                Spacer(modifier = Modifier.height(12.dp))
+                AppPrimaryButton(
+                    text = "Manage Ad Consent Options",
                     onClick = {
                         onOpenPrivacyConsent { message ->
                             scope.launch { snackbarHostState.showSnackbar(message) }
                         }
                     },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag("settings_privacy_consent_btn")
-                ) {
-                    Text("Manage Ad Consent Options")
-                }
+                    leadingIcon = Icons.Filled.PrivacyTip,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_privacy_consent_btn")
+                )
             }
 
-            // About App Row
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenAbout)
-                    .testTag("settings_about_row"),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            // About App Block
+            AppBlockSurface(
+                onClick = onOpenAbout,
+                modifier = Modifier.testTag("settings_about_row")
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    AppIconBadge(
+                        icon = Icons.Filled.Info,
+                        contentDescription = null,
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        size = AppDesignTokens.IconBadgeSmallSize,
+                        iconSize = 18.dp
+                    )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(strings.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -395,24 +383,32 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
-            // Reset Local Progress
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showResetDialog = true }
-                    .testTag("settings_reset_progress_row"),
-                shape = RoundedCornerShape(18.dp),
-                color = WrongRed.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, WrongRed.copy(alpha = 0.35f))
+            // Reset Local Progress Block
+            AppBlockSurface(
+                onClick = { showResetDialog = true },
+                containerColor = WrongRed.copy(alpha = 0.08f),
+                borderColor = WrongRed.copy(alpha = 0.35f),
+                modifier = Modifier.testTag("settings_reset_progress_row")
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.DeleteForever, contentDescription = null, tint = WrongRed)
+                    AppIconBadge(
+                        icon = Icons.Filled.DeleteForever,
+                        contentDescription = null,
+                        accentColor = WrongRed,
+                        size = AppDesignTokens.IconBadgeSmallSize,
+                        iconSize = 18.dp
+                    )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -429,6 +425,8 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 
@@ -438,19 +436,21 @@ fun SettingsScreen(
             title = { Text("Reset All Local Progress?") },
             text = { Text("All locally saved quiz attempts, streak counts, and bookmarks will be permanently cleared.") },
             confirmButton = {
-                Button(
+                AppPrimaryButton(
+                    text = "Reset",
                     onClick = {
                         showResetDialog = false
                         onResetProgress()
                         scope.launch { snackbarHostState.showSnackbar("Local progress reset.") }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = WrongRed)
-                ) {
-                    Text("Reset")
-                }
+                    containerColor = WrongRed
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
+                TextButton(
+                    onClick = { showResetDialog = false },
+                    shape = AppDesignTokens.ButtonShape
+                ) {
                     Text(strings.cancel)
                 }
             }
@@ -461,27 +461,26 @@ fun SettingsScreen(
 @Composable
 private fun SettingsSectionCard(
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            content()
+    AppBlockSurface {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppIconBadge(
+                icon = icon,
+                contentDescription = title,
+                accentColor = MaterialTheme.colorScheme.primary,
+                size = AppDesignTokens.IconBadgeSmallSize,
+                iconSize = 18.dp
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
+        Spacer(modifier = Modifier.height(12.dp))
+        content()
     }
 }

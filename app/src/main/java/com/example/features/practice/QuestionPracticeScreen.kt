@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,13 +33,11 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ads.AdaptiveBannerAdSlot
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
 import com.example.models.Difficulty
@@ -66,6 +65,10 @@ import com.example.ui.theme.CorrectGreenBgLight
 import com.example.ui.theme.WrongRed
 import com.example.ui.theme.WrongRedBgDark
 import com.example.ui.theme.WrongRedBgLight
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppPrimaryButton
+import com.example.widgets.AppSecondaryButton
 import com.example.widgets.DifficultyBadge
 import com.example.widgets.EmptyStateView
 import com.example.widgets.LanguageSelectorPill
@@ -148,34 +151,26 @@ fun QuestionPracticeScreen(
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        OutlinedButton(
+                        AppSecondaryButton(
+                            text = strings.prevQuestion,
                             onClick = { onNavigateIndex(practiceState.currentIndex - 1) },
+                            leadingIcon = Icons.AutoMirrored.Filled.ArrowBack,
                             enabled = practiceState.currentIndex > 0,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
-                                .testTag("practice_prev_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.prevQuestion)
-                        }
-                        Button(
+                                .testTag("practice_prev_btn")
+                        )
+                        AppPrimaryButton(
+                            text = strings.nextQuestion,
                             onClick = { onNavigateIndex(practiceState.currentIndex + 1) },
+                            trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
                             enabled = practiceState.currentIndex < practiceState.questions.lastIndex,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
-                                .testTag("practice_next_btn"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(strings.nextQuestion)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
-                        }
+                                .testTag("practice_next_btn")
+                        )
                     }
                 }
             }
@@ -222,6 +217,7 @@ fun QuestionPracticeScreen(
                     )
                     TextButton(
                         onClick = onClearScope,
+                        shape = AppDesignTokens.ButtonShape,
                         modifier = Modifier.testTag("practice_clear_scope_btn")
                     ) {
                         Text("Clear Scope")
@@ -290,7 +286,7 @@ fun QuestionPracticeScreen(
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
                 ) {
                     // Metadata + Bookmark Row
                     Row(
@@ -334,37 +330,30 @@ fun QuestionPracticeScreen(
                         }
                     }
 
-                    // Question Card
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            if (lang == AppLanguage.HINDI || lang == AppLanguage.BILINGUAL) {
-                                Text(
-                                    text = currentQ.questionHi,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            if (lang == AppLanguage.BILINGUAL) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                            if (lang == AppLanguage.ENGLISH || lang == AppLanguage.BILINGUAL) {
-                                Text(
-                                    text = currentQ.questionEn,
-                                    style = if (lang == AppLanguage.BILINGUAL) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
-                                    fontWeight = if (lang == AppLanguage.ENGLISH) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (lang == AppLanguage.BILINGUAL) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                    // Question Block
+                    AppBlockSurface {
+                        if (lang == AppLanguage.HINDI || lang == AppLanguage.BILINGUAL) {
+                            Text(
+                                text = currentQ.questionHi,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        if (lang == AppLanguage.BILINGUAL) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                        if (lang == AppLanguage.ENGLISH || lang == AppLanguage.BILINGUAL) {
+                            Text(
+                                text = currentQ.questionEn,
+                                style = if (lang == AppLanguage.BILINGUAL) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
+                                fontWeight = if (lang == AppLanguage.ENGLISH) FontWeight.Bold else FontWeight.Medium,
+                                color = if (lang == AppLanguage.BILINGUAL) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
 
-                    // 4 Answer Options
+                    // 4 Identical Answer Option Blocks
                     val optionLabels = listOf("A", "B", "C", "D")
                     for (idx in 0 until 4) {
                         val isRevealed = revealedChoice != null
@@ -385,11 +374,16 @@ fun QuestionPracticeScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = AppDesignTokens.OptionMinHeight)
                                 .clickable(enabled = !isRevealed) { onSelectOption(idx) }
                                 .testTag("practice_option_$idx"),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = AppDesignTokens.OptionBlockShape,
                             color = bgColor,
-                            border = BorderStroke(if (isRevealed && (isCorrectOption || isSelectedWrong)) 2.dp else 1.dp, borderColor)
+                            tonalElevation = 1.dp,
+                            border = BorderStroke(
+                                if (isRevealed && (isCorrectOption || isSelectedWrong)) 2.dp else AppDesignTokens.BlockBorderWidth,
+                                borderColor
+                            )
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
@@ -397,8 +391,8 @@ fun QuestionPracticeScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
+                                        .size(34.dp)
+                                        .clip(AppDesignTokens.IconBadgeSmallShape)
                                         .background(
                                             when {
                                                 isRevealed && isCorrectOption -> CorrectGreen
@@ -446,53 +440,50 @@ fun QuestionPracticeScreen(
                         }
                     }
 
-                    // Instant Bilingual Explanation
+                    // Instant Bilingual Explanation Block
                     AnimatedVisibility(visible = revealedChoice != null) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("practice_explanation_card"),
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                        AppBlockSurface(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                            modifier = Modifier.testTag("practice_explanation_card")
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Lightbulb,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = strings.explanationLabel,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Filled.Lightbulb,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = strings.explanationLabel,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            if (lang == AppLanguage.HINDI || lang == AppLanguage.BILINGUAL) {
+                                Text(
+                                    text = currentQ.explanationHi,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            if (lang == AppLanguage.BILINGUAL) {
                                 Spacer(modifier = Modifier.height(8.dp))
-                                if (lang == AppLanguage.HINDI || lang == AppLanguage.BILINGUAL) {
-                                    Text(
-                                        text = currentQ.explanationHi,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                                if (lang == AppLanguage.BILINGUAL) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                }
-                                if (lang == AppLanguage.ENGLISH || lang == AppLanguage.BILINGUAL) {
-                                    Text(
-                                        text = currentQ.explanationEn,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
-                                    )
-                                }
+                            }
+                            if (lang == AppLanguage.ENGLISH || lang == AppLanguage.BILINGUAL) {
+                                Text(
+                                    text = currentQ.explanationEn,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
+                                )
                             }
                         }
                     }
+
+                    AdaptiveBannerAdSlot(adLabel = strings.adLabel)
                 }
             }
         }
