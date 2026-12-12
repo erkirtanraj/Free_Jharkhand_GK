@@ -165,8 +165,21 @@ class AdMobManager(
         }
         runCatching {
             UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
+                // Re-read UMP state because users can withdraw consent from Settings.
+                val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
+                val canRequest = consentInfo.canRequestAds()
+                val privacyRequired =
+                    consentInfo.privacyOptionsRequirementStatus ==
+                        ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+                _status.update {
+                    it.copy(
+                        canRequestAds = canRequest,
+                        privacyOptionsRequired = privacyRequired
+                    )
+                }
+                if (canRequest) reloadAllAds()
                 if (formError != null) {
-                    onComplete("Privacy preferences saved locally (offline mode).")
+                    onComplete("Ad privacy preferences could not be refreshed. Ads remain subject to UMP consent.")
                 } else {
                     onComplete("Ad privacy preferences updated.")
                 }
@@ -878,6 +891,7 @@ class AdMobManager(
 
     fun maybeShowAppOpen(activity: Activity) {
         if (!isActivityUsable(activity)) return
+        if (!_status.value.canRequestAds) return
         if (_status.value.isShowingFullScreenAd || !frequencyManager.canShowAppOpen()) return
 
         val ad = appOpenAd
