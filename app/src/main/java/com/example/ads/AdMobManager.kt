@@ -326,7 +326,7 @@ class AdMobManager(
     }
 
     /**
-     * Starts a foreground-only periodic reload timer (every 30 seconds) that refreshes
+     * Starts a foreground-only periodic reload timer (every 60 seconds) that refreshes
      * Native ads and retries/refreshes any unloaded full-screen ads while the app is visible.
      */
     fun onAppForegrounded() {
