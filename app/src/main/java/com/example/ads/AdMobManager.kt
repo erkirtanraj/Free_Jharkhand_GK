@@ -276,7 +276,7 @@ class AdMobManager(
             AdView(context).apply {
                 adUnitId = AdConfig.bannerAdUnitId
                 setAdSize(
-                    AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+                    AdSize.getLargeAnchoredAdaptiveBannerAdSize(
                         context,
                         safeWidthDp
                     )
