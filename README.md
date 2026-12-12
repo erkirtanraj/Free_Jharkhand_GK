@@ -29,14 +29,16 @@ Built natively in **Kotlin + Jetpack Compose + Material Design 3** with local JS
    - Bookmarks, Practice correct/wrong tracking, Quiz History (tap any past attempt to inspect full Answer Review), Daily Study Streak, Language selector (`Bilingual / हिन्दी / English`), and Light/Dark/System theme persisted via `SharedPreferences`.
 
 5. **Google Mobile Ads (AdMob) Integration & Policy Compliance**
-   - All 5 formats integrated via `com.google.android.gms:play-services-ads` + `user-messaging-platform` (UMP):
+   - All 6 formats integrated via `com.google.android.gms:play-services-ads` + `user-messaging-platform` (UMP):
      - Adaptive Banner Ads (`AdaptiveBannerAdSlot`)
-     - Interstitial Ads (transition after quiz submission only, frequency-capped)
-     - Rewarded Ads (optional user-initiated blueprint unlock outside tests)
-     - Native Ads (`NativeAdCardSlot`, clearly labeled `Sponsored • Ad`)
-     - App Open Ads (cooldown protected, never on active test)
-   - **Strict Test Guard**: `AdFrequencyManager.isActiveTestRunning` ensures zero ads ever appear during active quizzes or mock tests.
-   - **Offline Safe**: All SDK calls gracefully collapse/skip without crashing when offline.
+     - Interstitial Ads (natural transition after quiz completion, frequency-capped)
+     - Rewarded Ads (optional, user-initiated revision blueprint unlock)
+     - Rewarded Interstitial Ads (optional reward flow, never forced on navigation)
+     - Native Advanced Ads (`NativeAdCardSlot`, clearly labeled `Sponsored • Ad`)
+     - App Open Ads (foreground return only, cooldown protected)
+   - **Consent Guard**: Ad requests and cached ad display remain disabled unless UMP permits requests; privacy choices are re-read after the privacy form.
+   - **Strict Test Guard**: Ads are suppressed during active quizzes and mock tests; exam starts and navigation are never blocked by forced ads.
+   - **Offline Safe**: Ad loading failures and offline operation never block access to study content.
 
 ---
 
