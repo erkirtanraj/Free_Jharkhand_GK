@@ -103,15 +103,22 @@ fun AdaptiveBannerAdSlot(
             )
         }
 
-        // Fast retry (8s) when initial banner request fails (e.g. cold network or SDK warming up)
+        val createdWhileSdkInitialized = remember(adView) {
+            managerStatus?.sdkInitialized == true
+        }
+
+        // Fast retry (8s) on load failure, or trigger load once if SDK finishes initializing after AdView creation
         LaunchedEffect(adView, failedCount, managerStatus?.sdkInitialized) {
-            if (adView == null) return@LaunchedEffect
-            if (!isLoaded && (failedCount > 0 || managerStatus?.sdkInitialized == true)) {
-                val manager = adMobManager ?: AdMobManager(context.applicationContext)
-                if (failedCount > 0) {
+            if (adView == null || isLoaded) return@LaunchedEffect
+            val manager = adMobManager ?: AdMobManager(context.applicationContext)
+            when {
+                failedCount > 0 -> {
                     delay(8_000L)
+                    if (!isLoaded) {
+                        manager.reloadBannerAdView(adView)
+                    }
                 }
-                if (!isLoaded) {
+                !createdWhileSdkInitialized && managerStatus?.sdkInitialized == true -> {
                     manager.reloadBannerAdView(adView)
                 }
             }
