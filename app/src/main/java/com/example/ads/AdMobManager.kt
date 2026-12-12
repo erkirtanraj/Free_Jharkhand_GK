@@ -40,7 +40,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 data class AdStatusState(
     val sdkInitialized: Boolean = false,
-    val canRequestAds: Boolean = true,
+    // Fail closed until UMP confirms that ad requests are permitted.
+    val canRequestAds: Boolean = false,
     val privacyOptionsRequired: Boolean = false,
     val isActiveTestRunning: Boolean = false,
     val isShowingFullScreenAd: Boolean = false,
@@ -101,14 +102,6 @@ class AdMobManager(
      * Falls back gracefully on offline devices so app startup is never blocked.
      */
     fun gatherConsentAndInitialize(activity: Activity) {
-        // Watchdog ensures MobileAds still initializes if UMP takes too long on slow mobile networks
-        reloadScope.launch {
-            delay(2_500L)
-            if (!isMobileAdsInitialized.get() && _status.value.canRequestAds) {
-                initializeMobileAdsSdk()
-            }
-        }
-
         runCatching {
             val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
             val params = ConsentRequestParameters.Builder()
@@ -126,9 +119,10 @@ class AdMobManager(
                         val privacyRequired =
                             consentInfo.privacyOptionsRequirementStatus ==
                                 ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+                        // UNKNOWN is not proof that consent is unnecessary. Keep the default-deny
+                        // behavior unless UMP explicitly permits requests.
                         val consentNotRequired =
-                            consentInfo.consentStatus == ConsentInformation.ConsentStatus.NOT_REQUIRED ||
-                                consentInfo.consentStatus == ConsentInformation.ConsentStatus.UNKNOWN
+                            consentInfo.consentStatus == ConsentInformation.ConsentStatus.NOT_REQUIRED
                         val canRequest = consentInfo.canRequestAds() || (formError != null && consentNotRequired)
                         _status.update {
                             it.copy(
@@ -142,10 +136,12 @@ class AdMobManager(
                     }
                 },
                 { requestError ->
-                    // Offline or non-EEA: proceed gracefully without blocking app
-                    Log.w(TAG, "UMP consent update skipped (likely offline): ${requestError.message}")
-                    _status.update { it.copy(canRequestAds = true) }
-                    initializeMobileAdsSdk()
+                    // A failed consent refresh may still have a previously valid UMP decision.
+                    // Never assume permission merely because the device is offline.
+                    Log.w(TAG, "UMP consent update skipped: ${requestError.message}")
+                    val canRequest = consentInfo.canRequestAds()
+                    _status.update { it.copy(canRequestAds = canRequest) }
+                    if (canRequest) initializeMobileAdsSdk()
                 }
             )
 
@@ -156,9 +152,9 @@ class AdMobManager(
                 initializeMobileAdsSdk()
             }
         }.onFailure {
-            Log.w(TAG, "Consent flow fallback: ${it.message}")
-            _status.update { it.copy(canRequestAds = true) }
-            initializeMobileAdsSdk()
+            // Fail closed if the consent SDK cannot be queried or initialized.
+            Log.w(TAG, "Consent flow unavailable; ads remain disabled: ${it.message}")
+            _status.update { it.copy(canRequestAds = false) }
         }
     }
 
