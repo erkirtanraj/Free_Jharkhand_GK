@@ -4,12 +4,10 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.example.core.AppConfig
+import com.example.data.local.DomainJsonCodec
 import com.example.models.Question
 import com.example.models.QuestionBankVersionManifest
 import com.example.models.QuestionSyncState
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -152,10 +150,8 @@ class QuestionSyncManager(
     private val fetcher: RemoteQuestionFetcher = HttpsQuestionFetcher()
 ) {
     private val prefs = context.getSharedPreferences(AppConfig.PREFS_NAME, Context.MODE_PRIVATE)
-    private val moshi: Moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
-    private val manifestAdapter = moshi.adapter(QuestionBankVersionManifest::class.java)
-    private val questionListType = Types.newParameterizedType(List::class.java, Question::class.java)
-    private val questionListAdapter = moshi.adapter<List<Question>>(questionListType)
+    private val manifestAdapter = DomainJsonCodec.manifestAdapter
+    private val questionListAdapter = DomainJsonCodec.questionListAdapter
 
     val cacheDir: File
         get() = File(context.filesDir, CACHE_DIR_NAME).apply { mkdirs() }

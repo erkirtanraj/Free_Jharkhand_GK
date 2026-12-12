@@ -1,6 +1,8 @@
 package com.example
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -121,7 +123,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val appContainer = (application as JharkhandGkApplication).container
-        appContainer.adMobManager.gatherConsentAndInitialize(this)
+        runCatching {
+            appContainer.adMobManager.gatherConsentAndInitialize(this)
+        }
 
         setContent {
             val appViewModel: AppViewModel = viewModel(
@@ -159,7 +163,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val activeQuiz by viewModel.activeQuiz.collectAsStateWithLifecycle()
     val practiceState by viewModel.practiceState.collectAsStateWithLifecycle()
-    val activity = LocalContext.current as? Activity
+    val activity = LocalContext.current.findActivity()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -310,23 +314,19 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                         navController = navController,
                         startDestination = AppRoutes.SPLASH
                     ) {
-                        // 1. Splash Screen
+                        // 1. Splash Screen (Ad-Free, fast transition to Onboarding/Home)
                         composable(AppRoutes.SPLASH) {
                             SplashScreen(
                                 isLoadingData = uiState.isLoading,
                                 onboardingCompleted = uiState.preferences.onboardingCompleted,
                                 onNavigateToOnboarding = {
-                                    runWithRewardedAd {
-                                        navController.navigate(AppRoutes.ONBOARDING) {
-                                            popUpTo(AppRoutes.SPLASH) { inclusive = true }
-                                        }
+                                    navController.navigate(AppRoutes.ONBOARDING) {
+                                        popUpTo(AppRoutes.SPLASH) { inclusive = true }
                                     }
                                 },
                                 onNavigateToHome = {
-                                    runWithRewardedAd {
-                                        navController.navigate(AppRoutes.HOME) {
-                                            popUpTo(AppRoutes.SPLASH) { inclusive = true }
-                                        }
+                                    navController.navigate(AppRoutes.HOME) {
+                                        popUpTo(AppRoutes.SPLASH) { inclusive = true }
                                     }
                                 }
                             )
@@ -719,4 +719,10 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
         }
     }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

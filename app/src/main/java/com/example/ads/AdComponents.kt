@@ -1,18 +1,22 @@
 package com.example.ads
 
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,10 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -50,12 +53,13 @@ val LocalAdMobManager = staticCompositionLocalOf<AdMobManager?> { null }
 /**
  * Anchored Adaptive Banner Ad managed by [AdMobManager].
  *
- * AdMob policy safeguards:
- * - Delegates banner creation, sizing, unit ID selection, and policy gating to [AdMobManager].
- * - Collapses completely (renders nothing) during active tests, before the banner finishes loading,
- *   or when offline/failed—preventing empty frames or accidental taps.
- * - Distinct bordered surface with explicit "Ad" label separating sponsored media from learning controls.
- * - Properly pauses, resumes, and destroys the underlying [com.google.android.gms.ads.AdView] with lifecycle.
+ * Key mobile reliability guarantees:
+ * - Uses [BoxWithConstraints] to measure the exact slot width in dp so the requested AdSize
+ *   never exceeds the container width (preventing GMA "Not enough space to show ad" drops).
+ * - Attaches the [com.google.android.gms.ads.AdView] to the Android View hierarchy immediately
+ *   so GMA WebView creatives render reliably while keeping zero visible chrome before load.
+ * - Reloads every 30 seconds while resumed, with fast retry if an initial request fails.
+ * - Properly pauses, resumes, and destroys the underlying [com.google.android.gms.ads.AdView].
  */
 @Composable
 fun AdaptiveBannerAdSlot(
@@ -74,94 +78,156 @@ fun AdaptiveBannerAdSlot(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var isLoaded by remember { mutableStateOf(false) }
+    var failedCount by remember { mutableStateOf(0) }
 
-    val adView = remember(context, adMobManager) {
-        val displayMetrics = context.resources.displayMetrics
-        val adWidthDp = (displayMetrics.widthPixels / displayMetrics.density)
-            .toInt()
-            .coerceAtLeast(320)
-        val manager = adMobManager ?: AdMobManager(context.applicationContext)
-        manager.createAndLoadBannerAdView(
-            context = context,
-            adWidthDp = adWidthDp,
-            onAdLoaded = { isLoaded = true },
-            onAdFailed = { isLoaded = false }
-        )
-    }
-
-    LaunchedEffect(adView, lifecycleOwner, adMobManager) {
-        if (adView == null) return@LaunchedEffect
-        val manager = adMobManager ?: AdMobManager(context.applicationContext)
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                delay(AdConfig.AD_RELOAD_INTERVAL_MS)
-                manager.reloadBannerAdView(adView)
-            }
-        }
-    }
-
-    DisposableEffect(adView, lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> runCatching { adView?.resume() }
-                Lifecycle.Event.ON_PAUSE -> runCatching { adView?.pause() }
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            runCatching { adView?.destroy() }
-        }
-    }
-
-    // Do not show an empty container while offline or before an ad actually loads
-    if (adView == null || !isLoaded) return
-
-    Surface(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .testTag("adaptive_banner_ad_slot"),
-        shape = AppDesignTokens.BlockShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(AppDesignTokens.BlockBorderWidth, MaterialTheme.colorScheme.outlineVariant)
+            .wrapContentHeight()
     ) {
-        Column(
+        // Reserve 16dp for Surface border/inner horizontal padding so AdView NEVER overflows container
+        val availableWidthDp = (maxWidth.value.toInt() - 16).coerceAtLeast(280)
+
+        val adView = remember(context, adMobManager, availableWidthDp) {
+            val manager = adMobManager ?: AdMobManager(context.applicationContext)
+            manager.createAndLoadBannerAdView(
+                context = context,
+                adWidthDp = availableWidthDp,
+                onAdLoaded = {
+                    isLoaded = true
+                    failedCount = 0
+                },
+                onAdFailed = {
+                    failedCount += 1
+                }
+            )
+        }
+
+        // Fast retry (8s) when initial banner request fails (e.g. cold network or SDK warming up)
+        LaunchedEffect(adView, failedCount, managerStatus?.sdkInitialized) {
+            if (adView == null) return@LaunchedEffect
+            if (!isLoaded && (failedCount > 0 || managerStatus?.sdkInitialized == true)) {
+                val manager = adMobManager ?: AdMobManager(context.applicationContext)
+                if (failedCount > 0) {
+                    delay(8_000L)
+                }
+                if (!isLoaded) {
+                    manager.reloadBannerAdView(adView)
+                }
+            }
+        }
+
+        // Periodic 30-second refresh loop while foregrounded & resumed
+        LaunchedEffect(adView, lifecycleOwner, adMobManager) {
+            if (adView == null) return@LaunchedEffect
+            val manager = adMobManager ?: AdMobManager(context.applicationContext)
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    delay(AdConfig.AD_RELOAD_INTERVAL_MS)
+                    manager.reloadBannerAdView(adView)
+                }
+            }
+        }
+
+        DisposableEffect(adView, lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> runCatching { adView?.resume() }
+                    Lifecycle.Event.ON_PAUSE -> runCatching { adView?.pause() }
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                runCatching { adView?.destroy() }
+            }
+        }
+
+        if (adView == null) return@BoxWithConstraints
+
+        // Keep AdView attached to Window at all times; show styled frame once loaded
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(vertical = if (isLoaded) 8.dp else 0.dp)
+                .testTag("adaptive_banner_ad_slot"),
+            shape = AppDesignTokens.BlockShape,
+            color = if (isLoaded) {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            } else {
+                MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+            },
+            border = if (isLoaded) {
+                BorderStroke(AppDesignTokens.BlockBorderWidth, MaterialTheme.colorScheme.outlineVariant)
+            } else {
+                null
+            }
         ) {
-            Text(
-                text = adLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column(
                 modifier = Modifier
-                    .align(Alignment.Start)
-                    .padding(start = 4.dp, bottom = 4.dp)
-            )
-            AndroidView(
-                factory = {
-                    FrameLayout(it).apply {
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
-                        (adView.parent as? ViewGroup)?.removeView(adView)
-                        addView(adView)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+                    .fillMaxWidth()
+                    .padding(
+                        vertical = if (isLoaded) 6.dp else 0.dp,
+                        horizontal = if (isLoaded) 8.dp else 0.dp
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (isLoaded) {
+                    Text(
+                        text = adLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .align(Alignment.Start)
+                            .padding(start = 4.dp, bottom = 4.dp)
+                    )
+                }
+                AndroidView(
+                    factory = { ctx ->
+                        FrameLayout(ctx).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            )
+                            (adView.parent as? ViewGroup)?.removeView(adView)
+                            addView(
+                                adView,
+                                FrameLayout.LayoutParams(
+                                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                                    Gravity.CENTER_HORIZONTAL
+                                )
+                            )
+                        }
+                    },
+                    update = { container ->
+                        if (adView.parent !== container) {
+                            (adView.parent as? ViewGroup)?.removeView(adView)
+                            container.removeAllViews()
+                            container.addView(
+                                adView,
+                                FrameLayout.LayoutParams(
+                                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                                    Gravity.CENTER_HORIZONTAL
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                )
+            }
         }
     }
 }
 
 /**
- * Policy-compliant Native Ad Card clearly separated from educational cards with an explicit
- * "Ad" badge, distinct bordered surface, and generous spacing to avoid accidental taps.
- * Hidden completely when offline, during active tests, or when no NativeAd is loaded.
+ * Policy-compliant Native Advanced Ad Card rendered completely inside [NativeAdView] so
+ * headline, body, icon, advertiser, and call-to-action assets are properly registered with
+ * Google Mobile Ads SDK for rendering, click handling, and impression tracking.
  */
 @Composable
 fun NativeAdCardSlot(
@@ -173,95 +239,174 @@ fun NativeAdCardSlot(
     val managerStatus = adMobManager?.status?.collectAsStateWithLifecycle()?.value
     if (nativeAd == null || managerStatus?.isActiveTestRunning == true) return
 
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val borderColor = MaterialTheme.colorScheme.outlineVariant
+    val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
+    val onPrimaryColor = MaterialTheme.colorScheme.onPrimary.toArgb()
+    val badgeBgColor = MaterialTheme.colorScheme.tertiaryContainer.toArgb()
+    val badgeTextColor = MaterialTheme.colorScheme.onTertiaryContainer.toArgb()
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
+    val onSurfaceVariantColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .testTag("native_ad_card"),
         shape = AppDesignTokens.BlockShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(AppDesignTokens.BlockBorderWidth, MaterialTheme.colorScheme.outlineVariant)
+        color = surfaceColor,
+        border = BorderStroke(AppDesignTokens.BlockBorderWidth, borderColor)
     ) {
-        Column(
+        AndroidView(
+            factory = { ctx ->
+                val density = ctx.resources.displayMetrics.density
+                fun dp(v: Int): Int = (v * density).toInt()
+
+                NativeAdView(ctx).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+
+                    val rootColumn = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(14), dp(14), dp(14), dp(14))
+                        layoutParams = FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                            FrameLayout.LayoutParams.WRAP_CONTENT
+                        )
+                    }
+
+                    // Top row: Ad badge + Advertiser
+                    val topRow = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    val adBadge = TextView(ctx).apply {
+                        text = adLabel
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        setTypeface(typeface, Typeface.BOLD)
+                        setTextColor(badgeTextColor)
+                        setPadding(dp(8), dp(2), dp(8), dp(2))
+                        background = GradientDrawable().apply {
+                            setColor(badgeBgColor)
+                            cornerRadius = dp(6).toFloat()
+                        }
+                    }
+                    val advertiserTv = TextView(ctx).apply {
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        setTextColor(onSurfaceVariantColor)
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                        setPadding(dp(8), 0, 0, 0)
+                    }
+                    topRow.addView(adBadge)
+                    topRow.addView(advertiserTv)
+                    rootColumn.addView(topRow)
+
+                    // Middle row: Icon + Headline & Body
+                    val contentRow = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(10), 0, dp(8))
+                    }
+                    val iconIv = ImageView(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+                            marginEnd = dp(12)
+                        }
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                    }
+                    val textColumn = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1f
+                        )
+                    }
+                    val headlineTv = TextView(ctx).apply {
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                        setTypeface(typeface, Typeface.BOLD)
+                        setTextColor(onSurfaceColor)
+                        maxLines = 2
+                        ellipsize = TextUtils.TruncateAt.END
+                    }
+                    val bodyTv = TextView(ctx).apply {
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                        setTextColor(onSurfaceVariantColor)
+                        maxLines = 2
+                        ellipsize = TextUtils.TruncateAt.END
+                        setPadding(0, dp(3), 0, 0)
+                    }
+                    textColumn.addView(headlineTv)
+                    textColumn.addView(bodyTv)
+                    contentRow.addView(iconIv)
+                    contentRow.addView(textColumn)
+                    rootColumn.addView(contentRow)
+
+                    // Call-to-action button
+                    val ctaBtn = Button(ctx).apply {
+                        isAllCaps = false
+                        setTextColor(onPrimaryColor)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                        setTypeface(typeface, Typeface.BOLD)
+                        minHeight = dp(48)
+                        background = GradientDrawable().apply {
+                            setColor(primaryColor)
+                            cornerRadius = dp(12).toFloat()
+                        }
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply {
+                            topMargin = dp(4)
+                        }
+                    }
+                    rootColumn.addView(ctaBtn)
+
+                    addView(rootColumn)
+                    this.advertiserView = advertiserTv
+                    this.iconView = iconIv
+                    this.headlineView = headlineTv
+                    this.bodyView = bodyTv
+                    this.callToActionView = ctaBtn
+                }
+            },
+            update = { adView ->
+                val headlineTv = adView.headlineView as? TextView
+                val bodyTv = adView.bodyView as? TextView
+                val advertiserTv = adView.advertiserView as? TextView
+                val iconIv = adView.iconView as? ImageView
+                val ctaBtn = adView.callToActionView as? Button
+
+                headlineTv?.text = nativeAd.headline.orEmpty()
+                bodyTv?.text = nativeAd.body.orEmpty()
+                bodyTv?.visibility = if (nativeAd.body.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+
+                advertiserTv?.text = nativeAd.advertiser.orEmpty()
+                advertiserTv?.visibility = if (nativeAd.advertiser.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+
+                val iconDrawable = nativeAd.icon?.drawable
+                if (iconDrawable != null) {
+                    iconIv?.setImageDrawable(iconDrawable)
+                    iconIv?.visibility = android.view.View.VISIBLE
+                } else {
+                    iconIv?.visibility = android.view.View.GONE
+                }
+
+                val cta = nativeAd.callToAction
+                if (!cta.isNullOrBlank()) {
+                    ctaBtn?.text = cta
+                    ctaBtn?.visibility = android.view.View.VISIBLE
+                } else {
+                    ctaBtn?.visibility = android.view.View.GONE
+                }
+
+                adView.setNativeAd(nativeAd)
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            shape = RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = adLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                nativeAd.advertiser?.let { advertiser ->
-                    Text(
-                        text = advertiser,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            nativeAd.headline?.let { headline ->
-                Text(
-                    text = headline,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            nativeAd.body?.let { body ->
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            // Bind NativeAdView via AndroidView so clicks/impressions are properly tracked by Google Mobile Ads SDK
-            val ctaLabel = nativeAd.callToAction
-            if (!ctaLabel.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                AndroidView(
-                    factory = { ctx ->
-                        NativeAdView(ctx).apply {
-                            val btn = android.widget.Button(ctx).apply {
-                                text = ctaLabel
-                                isAllCaps = false
-                            }
-                            addView(btn)
-                            callToActionView = btn
-                            setNativeAd(nativeAd)
-                        }
-                    },
-                    update = { adView ->
-                        (adView.callToActionView as? android.widget.Button)?.text = ctaLabel
-                        adView.setNativeAd(nativeAd)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+                .wrapContentHeight()
+        )
     }
 }

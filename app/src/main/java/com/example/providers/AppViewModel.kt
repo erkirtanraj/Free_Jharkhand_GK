@@ -177,17 +177,24 @@ class AppViewModel(
     private fun loadOfflineData() {
         viewModelScope.launch {
             _isLoading.value = true
-            val loadedQuestions = questionRepository.getAllQuestions()
-            val loadedNotes = studyRepository.getAllStudyNotes()
-            _questions.value = loadedQuestions
-            _studyNotes.value = loadedNotes
-            _practiceState.value = PracticeSessionState(questions = loadedQuestions)
-            _isLoading.value = false
+            try {
+                val loadedQuestions = runCatching { questionRepository.getAllQuestions() }
+                    .getOrDefault(emptyList())
+                val loadedNotes = runCatching { studyRepository.getAllStudyNotes() }
+                    .getOrDefault(emptyList())
+                _questions.value = loadedQuestions
+                _studyNotes.value = loadedNotes
+                _practiceState.value = PracticeSessionState(questions = loadedQuestions)
+            } finally {
+                _isLoading.value = false
+            }
 
             // Background version check when internet & Firebase Hosting URL are configured
-            val syncResult = questionSyncManager.syncIfNeeded(force = false)
-            if (syncResult is SyncCheckResult.Updated) {
-                refreshQuestionsFromRepository()
+            runCatching {
+                val syncResult = questionSyncManager.syncIfNeeded(force = false)
+                if (syncResult is SyncCheckResult.Updated) {
+                    refreshQuestionsFromRepository()
+                }
             }
         }
     }

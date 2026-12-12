@@ -11,9 +11,6 @@ import com.example.models.AppThemeMode
 import com.example.models.QuizAttempt
 import com.example.models.UserProgressSnapshot
 import com.example.services.StreakCalculator
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,12 +22,7 @@ class SharedPrefsUserProgressRepository(
     private val prefs: SharedPreferences =
         context.getSharedPreferences(AppConfig.PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val moshi: Moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
-
-    private val attemptsType = Types.newParameterizedType(List::class.java, QuizAttempt::class.java)
-    private val attemptsAdapter = moshi.adapter<List<QuizAttempt>>(attemptsType)
+    private val attemptsAdapter = DomainJsonCodec.quizAttemptListAdapter
 
     private val _progressFlow = MutableStateFlow(readProgress())
     override val progressFlow: Flow<UserProgressSnapshot> = _progressFlow.asStateFlow()

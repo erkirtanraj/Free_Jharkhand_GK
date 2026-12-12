@@ -10,9 +10,6 @@ import com.example.models.Question
 import com.example.models.QuestionSection
 import com.example.models.StudyNote
 import com.example.models.SubjectId
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,12 +31,7 @@ class LocalJsonQuestionRepository(
     private val context: Context
 ) : QuestionRepository {
 
-    private val moshi: Moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
-
-    private val listType = Types.newParameterizedType(List::class.java, Question::class.java)
-    private val adapter = moshi.adapter<List<Question>>(listType)
+    private val adapter = DomainJsonCodec.questionListAdapter
 
     private val mutex = Mutex()
     private var cachedQuestions: List<Question>? = null
@@ -211,12 +203,7 @@ class LocalJsonStudyRepository(
     private val context: Context
 ) : StudyRepository {
 
-    private val moshi: Moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
-
-    private val listType = Types.newParameterizedType(List::class.java, StudyNote::class.java)
-    private val adapter = moshi.adapter<List<StudyNote>>(listType)
+    private val adapter = DomainJsonCodec.studyNoteListAdapter
 
     private val mutex = Mutex()
     private var cachedNotes: List<StudyNote>? = null

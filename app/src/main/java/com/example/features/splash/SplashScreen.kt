@@ -20,7 +20,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,10 +37,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ads.AdaptiveBannerAdSlot
 import kotlinx.coroutines.delay
 
 @Composable
@@ -48,6 +50,11 @@ fun SplashScreen(
 ) {
     val scale = remember { Animatable(0.75f) }
     val alpha = remember { Animatable(0f) }
+    var hasNavigated by remember { mutableStateOf(false) }
+
+    val latestOnboardingCompleted by rememberUpdatedState(onboardingCompleted)
+    val latestNavigateToHome by rememberUpdatedState(onNavigateToHome)
+    val latestNavigateToOnboarding by rememberUpdatedState(onNavigateToOnboarding)
 
     LaunchedEffect(Unit) {
         scale.animateTo(
@@ -62,13 +69,16 @@ fun SplashScreen(
         alpha.animateTo(1f, animationSpec = tween(600))
     }
 
-    LaunchedEffect(isLoadingData, onboardingCompleted) {
-        if (!isLoadingData) {
-            delay(1_150L)
-            if (onboardingCompleted) {
-                onNavigateToHome()
-            } else {
-                onNavigateToOnboarding()
+    LaunchedEffect(isLoadingData) {
+        if (!isLoadingData && !hasNavigated) {
+            delay(900L)
+            if (!hasNavigated) {
+                hasNavigated = true
+                if (latestOnboardingCompleted) {
+                    latestNavigateToHome()
+                } else {
+                    latestNavigateToOnboarding()
+                }
             }
         }
     }
@@ -140,13 +150,5 @@ fun SplashScreen(
                 )
             }
         }
-
-        AdaptiveBannerAdSlot(
-            adLabel = "Ad",
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 8.dp)
-        )
     }
 }

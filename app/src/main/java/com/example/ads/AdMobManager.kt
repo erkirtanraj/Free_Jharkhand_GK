@@ -101,6 +101,14 @@ class AdMobManager(
      * Falls back gracefully on offline devices so app startup is never blocked.
      */
     fun gatherConsentAndInitialize(activity: Activity) {
+        // Watchdog ensures MobileAds still initializes if UMP takes too long on slow mobile networks
+        reloadScope.launch {
+            delay(2_500L)
+            if (!isMobileAdsInitialized.get() && _status.value.canRequestAds) {
+                initializeMobileAdsSdk()
+            }
+        }
+
         runCatching {
             val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
             val params = ConsentRequestParameters.Builder()
@@ -118,7 +126,10 @@ class AdMobManager(
                         val privacyRequired =
                             consentInfo.privacyOptionsRequirementStatus ==
                                 ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
-                        val canRequest = consentInfo.canRequestAds()
+                        val consentNotRequired =
+                            consentInfo.consentStatus == ConsentInformation.ConsentStatus.NOT_REQUIRED ||
+                                consentInfo.consentStatus == ConsentInformation.ConsentStatus.UNKNOWN
+                        val canRequest = consentInfo.canRequestAds() || (formError != null && consentNotRequired)
                         _status.update {
                             it.copy(
                                 canRequestAds = canRequest,
@@ -138,7 +149,9 @@ class AdMobManager(
                 }
             )
 
-            if (consentInfo.canRequestAds()) {
+            if (consentInfo.canRequestAds() ||
+                consentInfo.consentStatus == ConsentInformation.ConsentStatus.NOT_REQUIRED
+            ) {
                 _status.update { it.copy(canRequestAds = true) }
                 initializeMobileAdsSdk()
             }
@@ -180,21 +193,23 @@ class AdMobManager(
             MobileAds.setRequestConfiguration(requestConfig)
 
             MobileAds.initialize(appContext) {
-                _status.update {
-                    it.copy(
-                        sdkInitialized = true,
-                        lastStatusNote = if (AdConfig.isUsingTestAds) {
-                            "Google Test Ads active"
-                        } else {
-                            "AdMob SDK initialized"
-                        }
-                    )
+                reloadScope.launch {
+                    _status.update {
+                        it.copy(
+                            sdkInitialized = true,
+                            lastStatusNote = if (AdConfig.isUsingTestAds) {
+                                "Google Test Ads active"
+                            } else {
+                                "AdMob SDK initialized"
+                            }
+                        )
+                    }
+                    preloadInterstitial()
+                    preloadRewarded()
+                    preloadRewardedInterstitial()
+                    preloadAppOpen()
+                    preloadNativeAd()
                 }
-                preloadInterstitial()
-                preloadRewarded()
-                preloadRewardedInterstitial()
-                preloadAppOpen()
-                preloadNativeAd()
             }
         }.onFailure {
             isMobileAdsInitialized.set(false)
@@ -248,7 +263,7 @@ class AdMobManager(
     ): AdView? {
         if (!canShowBanner()) return null
         return runCatching {
-            val safeWidthDp = adWidthDp.coerceAtLeast(320)
+            val safeWidthDp = adWidthDp.coerceAtLeast(280)
             AdView(context).apply {
                 adUnitId = AdConfig.bannerAdUnitId
                 setAdSize(
@@ -259,13 +274,23 @@ class AdMobManager(
                 )
                 adListener = object : AdListener() {
                     override fun onAdLoaded() {
-                        _status.update { it.copy(bannerLoaded = true) }
+                        _status.update {
+                            it.copy(
+                                bannerLoaded = true,
+                                lastStatusNote = "Ads active (Banner loaded)"
+                            )
+                        }
                         onAdLoaded()
                     }
 
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         Log.w(TAG, "Banner failed to load (${error.code}): ${error.message}")
-                        _status.update { it.copy(bannerLoaded = false) }
+                        _status.update {
+                            it.copy(
+                                bannerLoaded = false,
+                                lastStatusNote = "Banner code ${error.code}: ${error.message}"
+                            )
+                        }
                         onAdFailed(error.message)
                     }
                 }
@@ -319,7 +344,11 @@ class AdMobManager(
      */
     fun reloadAllAds() {
         val current = _status.value
-        if (!current.sdkInitialized || !current.canRequestAds) return
+        if (!current.canRequestAds) return
+        if (!current.sdkInitialized) {
+            initializeMobileAdsSdk()
+            return
+        }
         if (current.isShowingFullScreenAd) return
         preloadNativeAd(forceRefresh = true)
         preloadInterstitial()
@@ -352,7 +381,12 @@ class AdMobManager(
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         isLoadingInterstitial.set(false)
                         interstitialAd = null
-                        _status.update { it.copy(interstitialReady = false) }
+                        _status.update {
+                            it.copy(
+                                interstitialReady = false,
+                                lastStatusNote = "Interstitial code ${error.code}: ${error.message}"
+                            )
+                        }
                         Log.w(TAG, "Interstitial failed to load (${error.code}): ${error.message}")
                     }
                 }
@@ -449,7 +483,12 @@ class AdMobManager(
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         isLoadingRewarded.set(false)
                         rewardedAd = null
-                        _status.update { it.copy(rewardedReady = false) }
+                        _status.update {
+                            it.copy(
+                                rewardedReady = false,
+                                lastStatusNote = "Rewarded code ${error.code}: ${error.message}"
+                            )
+                        }
                         Log.w(TAG, "Rewarded ad failed to load (${error.code}): ${error.message}")
                     }
                 }
@@ -555,7 +594,12 @@ class AdMobManager(
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         isLoadingRewardedInterstitial.set(false)
                         rewardedInterstitialAd = null
-                        _status.update { it.copy(rewardedInterstitialReady = false) }
+                        _status.update {
+                            it.copy(
+                                rewardedInterstitialReady = false,
+                                lastStatusNote = "Rewarded Interstitial code ${error.code}: ${error.message}"
+                            )
+                        }
                         Log.w(TAG, "Rewarded Interstitial failed (${error.code}): ${error.message}")
                     }
                 }
@@ -747,9 +791,57 @@ class AdMobManager(
             return
         }
 
-        // Neither format is loaded yet (offline or still warming up) — preload & proceed immediately
+        val interstitial = interstitialAd
+        if (interstitial != null) {
+            interstitial.fullScreenContentCallback = object : FullScreenContentCallback() {
+                override fun onAdShowedFullScreenContent() {
+                    _status.update { it.copy(isShowingFullScreenAd = true) }
+                }
+
+                override fun onAdDismissedFullScreenContent() {
+                    interstitialAd = null
+                    _status.update {
+                        it.copy(
+                            interstitialReady = false,
+                            isShowingFullScreenAd = false
+                        )
+                    }
+                    preloadInterstitial()
+                    preloadRewardedInterstitial()
+                    preloadRewarded()
+                    safeProceed()
+                }
+
+                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                    Log.w(TAG, "Interstitial transition fallback failed: ${adError.message}")
+                    interstitialAd = null
+                    _status.update {
+                        it.copy(
+                            interstitialReady = false,
+                            isShowingFullScreenAd = false
+                        )
+                    }
+                    preloadInterstitial()
+                    safeProceed()
+                }
+            }
+            runCatching {
+                interstitial.show(safeActivity)
+            }.onFailure {
+                interstitialAd = null
+                _status.update {
+                    it.copy(interstitialReady = false, isShowingFullScreenAd = false)
+                }
+                preloadInterstitial()
+                safeProceed()
+            }
+            return
+        }
+
+        // No full-screen format is loaded yet (offline or still warming up) — preload & proceed immediately
         preloadRewardedInterstitial()
         preloadRewarded()
+        preloadInterstitial()
         safeProceed()
     }
 
@@ -853,9 +945,11 @@ class AdMobManager(
         runCatching {
             val loader = AdLoader.Builder(appContext, AdConfig.nativeAdUnitId)
                 .forNativeAd { nativeAd ->
-                    isLoadingNative.set(false)
-                    _status.value.nativeAd?.destroy()
-                    _status.update { it.copy(nativeAd = nativeAd) }
+                    reloadScope.launch {
+                        isLoadingNative.set(false)
+                        runCatching { _status.value.nativeAd?.destroy() }
+                        _status.update { it.copy(nativeAd = nativeAd) }
+                    }
                 }
                 .withAdListener(object : AdListener() {
                     override fun onAdFailedToLoad(error: LoadAdError) {
