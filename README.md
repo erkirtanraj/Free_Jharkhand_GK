@@ -62,7 +62,7 @@ Production ad units (used only by release builds):
 ### SDK and consent
 
 - Google Mobile Ads Android SDK (legacy) `25.5.0` is declared in `gradle/libs.versions.toml`.
-- Google UMP SDK is used for consent collection and the privacy-options form.
+- Google UMP SDK `4.0.0` is used for consent collection and the privacy-options form.
 - The app fails closed: ad requests stay disabled until UMP confirms that requests are permitted.
 - When a user changes privacy choices in Settings, the app re-reads UMP consent before showing cached ads.
 - Debug builds use Google's official test ad unit IDs; production IDs are selected only for release builds.
