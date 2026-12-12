@@ -31,11 +31,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import com.example.ads.LocalAdMobManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -165,7 +163,6 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
 
     val strings = StringsProvider.forLanguage(uiState.preferences.language)
 
-    CompositionLocalProvider(LocalAdMobManager provides viewModel.adMobManager) {
     JharkhandGkTheme(darkTheme = darkTheme) {
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
@@ -682,6 +679,5 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                 }
             }
         }
-    }
     }
 }
