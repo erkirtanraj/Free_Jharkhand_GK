@@ -224,11 +224,10 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
         val topLevelRoutes = remember { topLevelTabs.map { it.route }.toSet() }
         val showChromeNav = currentRoute in topLevelRoutes
 
-        fun runWithRewardedAd(onProceed: () -> Unit) {
-            viewModel.adMobManager.showRewardedOrRewardedInterstitialThenProceed(
-                activity = activity,
-                onProceed = onProceed
-            )
+        // Navigation and starting an exam must never be gated by an ad.
+        // Rewarded ads remain available only from explicit, user-initiated reward actions.
+        fun proceedWithoutForcedAd(onProceed: () -> Unit) {
+            onProceed()
         }
 
         fun navigateNextPage(route: String) {
@@ -257,7 +256,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
             customTitleEn: String? = null,
             customTitleHi: String? = null
         ) {
-            // Show Rewarded / Rewarded Interstitial first, then start timer & enter Quiz screen
+            // Start the requested quiz immediately; never interrupt an exam start with an ad.
             runWithRewardedAd {
                 val started = viewModel.startQuiz(
                     mode = mode,
