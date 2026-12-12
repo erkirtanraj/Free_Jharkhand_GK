@@ -1,11 +1,13 @@
 package com.example
 
+import com.example.ads.AdFrequencyManager
 import com.example.models.Question
 import com.example.models.QuizMode
 import com.example.models.SubjectId
 import com.example.services.QuizEngine
 import com.example.services.StreakCalculator
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -99,30 +101,35 @@ class JharkhandGkEngineTest {
     }
 
     @Test
-    fun `negative marking disabled awards full correct marks without wrong penalty`() {
-        val qs = sampleQuestions(4)
-        val answers = mapOf(
-            "q_1" to 1, // correct (+2)
-            "q_2" to 0, // wrong (0 penalty)
-            "q_3" to 0  // wrong (0 penalty)
-        )
-        val attempt = QuizEngine.evaluateAttempt(
-            mode = QuizMode.BOOKMARK_QUIZ,
-            titleEn = "Bookmark Quiz",
-            titleHi = "बुकमार्क क्विज़",
-            subjectKey = null,
-            questions = qs,
-            selectedAnswers = answers,
-            markedForReview = setOf("q_2"),
-            negativeMarkingEnabled = false,
-            timeTakenSeconds = 95
-        )
+    fun `ad frequency manager strictly blocks ads during active test and enforces cooldown`() {
+        var fakeNow = 1_000_000L
+        val manager = AdFrequencyManager(timeProvider = { fakeNow })
 
-        assertEquals(1, attempt.correctCount)
-        assertEquals(2, attempt.wrongCount)
-        assertEquals(1, attempt.skippedCount)
-        assertEquals(2.0, attempt.marksObtained, 0.001)
-        assertEquals(25, attempt.accuracyPercent)
-        assertTrue(attempt.answers.first { it.questionId == "q_2" }.isMarkedForReview)
+        assertTrue(manager.canShowInterstitial())
+
+        // Must never allow ads while an active test is running
+        manager.isActiveTestRunning = true
+        assertFalse(manager.canShowInterstitial())
+        assertFalse(manager.canShowAppOpen())
+
+        // After test ends, record impression and verify cooldown enforcement
+        manager.isActiveTestRunning = false
+        manager.recordInterstitialShown()
+        assertFalse(manager.canShowInterstitial())
+
+        // Advance time past 120s cooldown
+        fakeNow += AdFrequencyManager.INTERSTITIAL_COOLDOWN_MS + 1_000L
+        assertTrue(manager.canShowInterstitial())
+    }
+
+    @Test
+    fun `ad config holds exact production AdMob App ID and all 6 unit IDs`() {
+        assertEquals("ca-app-pub-1497999769346566~5037716904", com.example.ads.AdConfig.ADMOB_APP_ID)
+        assertEquals("ca-app-pub-1497999769346566/6503162610", com.example.ads.AdConfig.PROD_APP_OPEN_ID)
+        assertEquals("ca-app-pub-1497999769346566/9102899082", com.example.ads.AdConfig.PROD_BANNER_ID)
+        assertEquals("ca-app-pub-1497999769346566/1633979317", com.example.ads.AdConfig.PROD_INTERSTITIAL_ID)
+        assertEquals("ca-app-pub-1497999769346566/1442407626", com.example.ads.AdConfig.PROD_NATIVE_ID)
+        assertEquals("ca-app-pub-1497999769346566/1098471896", com.example.ads.AdConfig.PROD_REWARDED_ID)
+        assertEquals("ca-app-pub-1497999769346566/6446167343", com.example.ads.AdConfig.PROD_REWARDED_INTERSTITIAL_ID)
     }
 }

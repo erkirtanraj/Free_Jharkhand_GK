@@ -40,7 +40,6 @@ interface UserProgressRepository {
 
     suspend fun toggleBookmark(questionId: String)
     suspend fun recordPracticeAnswer(questionId: String, isCorrect: Boolean)
-    suspend fun saveQuestionReport(questionId: String, reason: String, note: String = "")
     suspend fun saveQuizAttempt(attempt: QuizAttempt, isDailyQuiz: Boolean)
     suspend fun clearQuizHistory()
     suspend fun resetAllProgress()

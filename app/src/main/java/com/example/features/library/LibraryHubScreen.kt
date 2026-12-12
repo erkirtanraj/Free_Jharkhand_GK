@@ -1,6 +1,10 @@
 package com.example.features.library
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,8 +12,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ChevronRight
@@ -19,21 +27,19 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.localization.StringsProvider
 import com.example.providers.MainUiState
-import com.example.widgets.AppBlockSurface
-import com.example.widgets.AppDesignTokens
-import com.example.widgets.AppIconBadge
 
 @Composable
 fun LibraryHubScreen(
@@ -56,7 +62,7 @@ fun LibraryHubScreen(
             start = 16.dp,
             end = 16.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Text(
@@ -72,38 +78,37 @@ fun LibraryHubScreen(
             )
         }
 
-        // Personal Progress Overview Block
+        // Personal Progress Overview Card
         item {
-            AppBlockSurface(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppIconBadge(
-                        icon = Icons.Filled.LocalFireDepartment,
-                        contentDescription = null,
-                        accentColor = MaterialTheme.colorScheme.secondary,
-                        size = AppDesignTokens.IconBadgeSmallSize,
-                        iconSize = 18.dp
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "${uiState.progress.currentStreakDays} ${strings.daysUnit} ${strings.streakLabel} • Best: ${uiState.progress.longestStreakDays}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    ProgressPill("${uiState.progress.correctQuestionIds.size}", "Mastered")
-                    ProgressPill("${uiState.progress.wrongQuestionIds.size}", "To Revise")
-                    ProgressPill("${uiState.overallAccuracyPercent}%", strings.accuracyLabel)
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.LocalFireDepartment,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "${uiState.progress.currentStreakDays} ${strings.daysUnit} ${strings.streakLabel} • Best: ${uiState.progress.longestStreakDays}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        ProgressPill("${uiState.progress.correctQuestionIds.size}", "Mastered")
+                        ProgressPill("${uiState.progress.wrongQuestionIds.size}", "To Revise")
+                        ProgressPill("${uiState.overallAccuracyPercent}%", strings.accuracyLabel)
+                    }
                 }
             }
         }
@@ -134,7 +139,7 @@ fun LibraryHubScreen(
             LibraryMenuRow(
                 icon = Icons.Filled.Settings,
                 title = strings.settingsTitle,
-                subtitle = "Language, Light/Dark theme, negative marking & sync",
+                subtitle = "Language, Light/Dark theme, negative marking & ad consent",
                 accent = MaterialTheme.colorScheme.tertiary,
                 onClick = onOpenSettings,
                 tag = "library_settings_row"
@@ -180,34 +185,35 @@ private fun LibraryMenuRow(
     onClick: () -> Unit,
     tag: String
 ) {
-    AppBlockSurface(
-        onClick = onClick,
-        modifier = Modifier.testTag(tag)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag(tag),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppIconBadge(
-                icon = icon,
-                contentDescription = title,
-                accentColor = accent
-            )
-            Spacer(modifier = Modifier.width(12.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(22.dp))
+            }
+            Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Icon(

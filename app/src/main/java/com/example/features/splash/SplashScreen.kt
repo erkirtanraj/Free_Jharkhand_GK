@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -21,11 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,11 +46,6 @@ fun SplashScreen(
 ) {
     val scale = remember { Animatable(0.75f) }
     val alpha = remember { Animatable(0f) }
-    var hasNavigated by remember { mutableStateOf(false) }
-
-    val latestOnboardingCompleted by rememberUpdatedState(onboardingCompleted)
-    val latestNavigateToHome by rememberUpdatedState(onNavigateToHome)
-    val latestNavigateToOnboarding by rememberUpdatedState(onNavigateToOnboarding)
 
     LaunchedEffect(Unit) {
         scale.animateTo(
@@ -70,28 +60,15 @@ fun SplashScreen(
         alpha.animateTo(1f, animationSpec = tween(600))
     }
 
-    fun navigateOnce() {
-        if (!hasNavigated) {
-            hasNavigated = true
-            if (latestOnboardingCompleted) {
-                latestNavigateToHome()
+    LaunchedEffect(isLoadingData, onboardingCompleted) {
+        if (!isLoadingData) {
+            delay(1_150L)
+            if (onboardingCompleted) {
+                onNavigateToHome()
             } else {
-                latestNavigateToOnboarding()
+                onNavigateToOnboarding()
             }
         }
-    }
-
-    LaunchedEffect(isLoadingData) {
-        if (!isLoadingData && !hasNavigated) {
-            delay(350L)
-            navigateOnce()
-        }
-    }
-
-    // Fail-safe ceiling so slow storage or large bank parsing can never trap users on Splash
-    LaunchedEffect(Unit) {
-        delay(2_500L)
-        navigateOnce()
     }
 
     Box(
@@ -111,7 +88,6 @@ fun SplashScreen(
     ) {
         Column(
             modifier = Modifier
-                .safeDrawingPadding()
                 .padding(32.dp)
                 .alpha(alpha.value),
             horizontalAlignment = Alignment.CenterHorizontally,

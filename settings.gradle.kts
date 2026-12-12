@@ -25,7 +25,3 @@ dependencyResolutionManagement {
 rootProject.name = "JharkhandGK"
 
 include(":app")
-
-// Exclude AGP's output-less Compose mapping log task whose task name contains "Errors"
-// while keeping produceReleaseComposeMapping & mergeReleaseComposeMapping active for R8 mapping.
-gradle.startParameter.excludedTaskNames.add("reportReleaseComposeMappingErrors")

@@ -5,12 +5,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-import com.example.BuildConfig
-
 object AppConfig {
-    val APP_VERSION: String get() = BuildConfig.VERSION_NAME
-    const val DEVELOPER_NAME = "AK Infotek Services"
-    const val SUPPORT_EMAIL = "akinfotekind@gmail.com"
+    const val APP_VERSION = "1.0.0"
+    const val SUPPORT_EMAIL = "jharkhandgk.offline@example.com"
     const val PREFS_NAME = "jharkhand_gk_offline_prefs"
 }
 

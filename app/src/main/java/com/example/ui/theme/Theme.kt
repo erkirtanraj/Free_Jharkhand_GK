@@ -1,8 +1,6 @@
 package com.example.ui.theme
 
 import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +87,7 @@ fun JharkhandGkTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = view.context.findThemeActivity()?.window
+            val window = (view.context as? Activity)?.window
             if (window != null) {
                 WindowCompat.getInsetsController(window, view).apply {
                     isAppearanceLightStatusBars = !darkTheme
@@ -105,10 +103,4 @@ fun JharkhandGkTheme(
         shapes = AppShapes,
         content = content
     )
-}
-
-private tailrec fun Context.findThemeActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findThemeActivity()
-    else -> null
 }

@@ -1,12 +1,14 @@
 package com.example
 
 import android.app.Application
+import com.example.ads.AdMobManager
 import com.example.data.local.LocalJsonQuestionRepository
 import com.example.data.local.LocalJsonStudyRepository
 import com.example.data.local.SharedPrefsUserProgressRepository
 import com.example.data.repository.QuestionRepository
 import com.example.data.repository.StudyRepository
 import com.example.data.repository.UserProgressRepository
+
 import com.example.data.sync.QuestionSyncManager
 
 /**
@@ -28,6 +30,10 @@ class AppContainer(application: Application) {
 
     val userProgressRepository: UserProgressRepository by lazy {
         SharedPrefsUserProgressRepository(application.applicationContext)
+    }
+
+    val adMobManager: AdMobManager by lazy {
+        AdMobManager(application.applicationContext)
     }
 }
 

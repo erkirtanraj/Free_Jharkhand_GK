@@ -1,34 +1,26 @@
 # =====================================================================
 # R8 / ProGuard Rules for Jharkhand GK (com.freejharkhand.gk)
-# Maximizes DEX code optimization, obfuscation, and memory efficiency
-# while preserving Play Console crash deobfuscation and runtime contracts.
 # =====================================================================
 
 # Preserve stack trace line numbers for Google Play Console deobfuscation
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Preserve entry points and ViewModel factory contracts under R8 full mode
--keep public class com.example.JharkhandGkApplication { <init>(); }
--keep public class com.example.MainActivity { <init>(); }
--keep class * extends androidx.lifecycle.ViewModel {
-    <init>(...);
-}
--keep class * implements androidx.lifecycle.ViewModelProvider$Factory {
-    <init>(...);
-    public *** create(...);
-}
+# Preserve Kotlin metadata & generic signatures required by Moshi KotlinJsonAdapterFactory
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,RuntimeVisibleTypeAnnotations
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keep class kotlin.Metadata { *; }
 
-# Preserve domain models & enums used in JSON serialization / state
+# Keep all JSON & SharedPreferences domain models used by Moshi reflection
 -keep class com.example.models.** { *; }
 
-# Keep AndroidX Startup initializers loaded reflectively via AndroidManifest metadata
--keep class * implements androidx.startup.Initializer { <init>(); }
--keep class * extends androidx.startup.Initializer { <init>(); }
-
-# Keep Kotlin Coroutines MainDispatcherFactory service providers
--keep class * implements kotlinx.coroutines.internal.MainDispatcherFactory { <init>(); }
-
-# Suppress optional desktop/JVM dependency warnings from transitive libraries
+# Keep Moshi & KotlinJsonAdapterFactory reflection classes
+-keep class com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory { *; }
+-keep class com.squareup.moshi.** { *; }
 -dontwarn com.squareup.moshi.**
--dontwarn okio.**
+
+# Keep Google Mobile Ads & UMP Consent SDK public APIs
+-keep public class com.google.android.gms.ads.** { public *; }
+-keep public class com.google.android.ump.** { public *; }
+-dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.android.ump.**

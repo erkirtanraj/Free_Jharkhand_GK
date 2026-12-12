@@ -1,5 +1,6 @@
 package com.example.features.about
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -37,14 +39,6 @@ import com.example.R
 import com.example.core.AppConfig
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
-import com.example.widgets.AppBlockSurface
-import com.example.widgets.AppDesignTokens
-
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.ui.platform.LocalContext
-import com.example.widgets.AppSecondaryButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,7 +49,6 @@ fun AboutAppScreen(
     onBack: () -> Unit
 ) {
     val strings = StringsProvider.forLanguage(language)
-    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -78,66 +71,51 @@ fun AboutAppScreen(
                 .padding(16.dp)
                 .testTag("about_app_screen"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Surface(
                 modifier = Modifier.size(88.dp),
-                shape = AppDesignTokens.BlockShape,
-                shadowElevation = 2.dp
+                shape = RoundedCornerShape(22.dp),
+                shadowElevation = 4.dp
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_jharkhand_gk_fg_1795108347617),
                     contentDescription = "Jharkhand GK logo",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.clip(AppDesignTokens.BlockShape)
+                    modifier = Modifier.clip(RoundedCornerShape(22.dp))
                 )
             }
 
             Text(
-                text = "Free Jharkhand GK – झारखंड सामान्य ज्ञान",
+                text = "Jharkhand GK – झारखंड सामान्य ज्ञान",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Version ${AppConfig.APP_VERSION} • ${AppConfig.DEVELOPER_NAME}",
+                text = "Version ${AppConfig.APP_VERSION} • Phase 1 Completely Offline Edition",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
 
             AboutInfoCard(
-                title = "Exam Coverage & Offline-First Engine",
-                body = "Designed for JPSC Prelims (Paper-II), JSSC CGL, JTET, Jharkhand Police, and State Secretariat aspirants. Includes $totalQuestions active bilingual (Hindi & English) MCQs and $totalNotes offline study guides with a built-in local PDF viewer."
+                title = "Exam Coverage & Offline Engine",
+                body = "Built specifically for JPSC Prelims (Paper-II), JSSC CGL, JTET, Jharkhand Police, and State Secretariat aspirants. Contains $totalQuestions verified bilingual MCQs across 8 core Jharkhand domains and $totalNotes topic-wise offline study guides with a built-in local PDF viewer."
             )
 
             AboutInfoCard(
-                title = "Google Sheets / CSV Sync & Local Data Safety",
-                body = "Works completely offline with bundled questions and local progress storage. Optional HTTPS Google Sheets / CSV sync validates rows before caching and never overwrites a valid offline database with empty or invalid data."
+                title = "Zero Backend & Privacy First",
+                body = "No registration, login, or server account is required. All quiz attempts, bookmarks, daily streaks, language choices, and theme settings remain strictly on your device via local SharedPreferences."
             )
 
             AboutInfoCard(
-                title = "100% Ad-Free & Private",
-                body = "No account or login is required, and the app contains zero advertisements or ad trackers. Bookmarks, quiz history, and question reports remain securely on your device."
+                title = "Responsible AdMob Integration",
+                body = "Powered by Google Mobile Ads SDK with UMP consent support, strict frequency caps, clear 'Sponsored • Ad' distinction, and a hard guarantee that ads are never displayed during active quizzes or mock tests."
             )
 
             AboutInfoCard(
-                title = "Developer & Support",
-                body = "Published and maintained by ${AppConfig.DEVELOPER_NAME}. For corrections, feedback, or privacy inquiries, contact ${AppConfig.SUPPORT_EMAIL}."
-            )
-
-            AppSecondaryButton(
-                text = "Contact ${AppConfig.DEVELOPER_NAME}",
-                onClick = {
-                    val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:${AppConfig.SUPPORT_EMAIL}")
-                        putExtra(Intent.EXTRA_SUBJECT, "Free Jharkhand GK v${AppConfig.APP_VERSION} Inquiry")
-                    }
-                    runCatching { context.startActivity(intent) }
-                },
-                leadingIcon = Icons.Filled.Email,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("about_contact_btn")
+                title = "Phase 2 Ready Modular Architecture",
+                body = "Questions, study notes, and user progress are decoupled behind clean Repository interfaces (QuestionRepository, StudyRepository, UserProgressRepository) so future cloud sync or live current-affairs feeds can be plugged in without rewriting screens."
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -158,18 +136,25 @@ fun AboutAppScreen(
 
 @Composable
 private fun AboutInfoCard(title: String, body: String) {
-    AppBlockSurface {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

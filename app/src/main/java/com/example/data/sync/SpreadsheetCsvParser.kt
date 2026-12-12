@@ -52,9 +52,7 @@ object SpreadsheetCsvParser {
             }
 
             val id = col("Question_ID", "Question ID", "ID", "Subject Domain")
-            // Do not reserve an ID until the row has passed validation. An earlier DRAFT,
-            // INACTIVE, or malformed row must not suppress a later valid ACTIVE revision.
-            if (id.isBlank() || id in seenIds) continue
+            if (id.isBlank() || !seenIds.add(id)) continue
 
             val status = col("Status").ifBlank { "ACTIVE" }.uppercase()
             if (status != "ACTIVE") continue
@@ -124,8 +122,6 @@ object SpreadsheetCsvParser {
                 examName != null -> examName
                 else -> "JPSC / JSSC"
             }
-
-            if (!seenIds.add(id)) continue
 
             result.add(
                 Question(

@@ -7,9 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,12 +34,15 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.OutlinedFlag
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,15 +68,12 @@ import com.example.providers.ActiveQuizState
 import com.example.ui.theme.CorrectGreen
 import com.example.ui.theme.MarkedAmber
 import com.example.ui.theme.WrongRed
-import com.example.widgets.AppBlockSurface
-import com.example.widgets.AppDesignTokens
-import com.example.widgets.AppPrimaryButton
-import com.example.widgets.AppSecondaryButton
 import com.example.widgets.DifficultyBadge
 import com.example.widgets.LanguageSelectorPill
 
 /**
- * Active Timed Quiz / Mock Test screen designed for distraction-free exam focus.
+ * Active Timed Quiz / Mock Test screen.
+ * STRICT ADMOB COMPLIANCE: Zero banners, interstitials, or native ads are rendered during active tests.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -185,64 +185,91 @@ fun QuizScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        AppSecondaryButton(
-                            text = if (isMarked) "Marked" else strings.markReview,
+                        OutlinedButton(
                             onClick = { onToggleReviewMark(currentQ.id) },
-                            leadingIcon = if (isMarked) Icons.Filled.Flag else Icons.Filled.OutlinedFlag,
-                            iconTint = if (isMarked) MarkedAmber else MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("quiz_mark_review_btn")
-                        )
-                        if (selectedOption != null) {
-                            AppSecondaryButton(
-                                text = strings.clearChoice,
-                                onClick = { onClearOption(currentQ.id) },
-                                modifier = Modifier.weight(1f)
+                                .testTag("quiz_mark_review_btn"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isMarked) Icons.Filled.Flag else Icons.Filled.OutlinedFlag,
+                                contentDescription = null,
+                                tint = if (isMarked) MarkedAmber else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (isMarked) "Marked" else strings.markReview,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1
                             )
                         }
+                        if (selectedOption != null) {
+                            OutlinedButton(
+                                onClick = { onClearOption(currentQ.id) },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(strings.clearChoice, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        AppSecondaryButton(
-                            text = strings.prevQuestion,
+                        OutlinedButton(
                             onClick = { onJumpToIndex(quizState.currentIndex - 1) },
-                            leadingIcon = Icons.AutoMirrored.Filled.ArrowBack,
                             enabled = quizState.currentIndex > 0,
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("quiz_prev_btn")
-                        )
+                                .height(48.dp)
+                                .testTag("quiz_prev_btn"),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(strings.prevQuestion)
+                        }
 
                         if (quizState.currentIndex == quizState.questions.lastIndex) {
-                            AppPrimaryButton(
-                                text = strings.submitQuiz,
+                            Button(
                                 onClick = { showSubmitDialog = true },
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondary
+                                ),
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("quiz_submit_btn")
-                            )
+                                    .weight(1.2f)
+                                    .height(48.dp)
+                                    .testTag("quiz_submit_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text(strings.submitQuiz, fontWeight = FontWeight.Bold)
+                            }
                         } else {
-                            AppPrimaryButton(
-                                text = strings.nextQuestion,
+                            Button(
                                 onClick = { onJumpToIndex(quizState.currentIndex + 1) },
-                                trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("quiz_next_btn")
-                            )
+                                    .weight(1.2f)
+                                    .height(48.dp)
+                                    .testTag("quiz_next_btn"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text(strings.nextQuestion, fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                            }
                         }
                     }
                 }
@@ -267,7 +294,7 @@ fun QuizScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Header info bar (language toggle + difficulty + bookmark + submit shortcut)
                 Row(
@@ -292,7 +319,6 @@ fun QuizScreen(
                         }
                         TextButton(
                             onClick = { showSubmitDialog = true },
-                            shape = AppDesignTokens.ButtonShape,
                             modifier = Modifier.testTag("quiz_header_submit_btn")
                         ) {
                             Text("Finish", fontWeight = FontWeight.Bold)
@@ -300,55 +326,60 @@ fun QuizScreen(
                     }
                 }
 
-                // Question Stem Block
-                AppBlockSurface {
-                    Text(
-                        text = "${currentQ.topic} • ${currentQ.examCategory}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (language == AppLanguage.HINDI || language == AppLanguage.BILINGUAL) {
+                // Question Stem Card
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
                         Text(
-                            text = currentQ.questionHi,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = "${currentQ.topic} • ${currentQ.examCategory}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
                         )
-                    }
-                    if (language == AppLanguage.BILINGUAL) {
                         Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    if (language == AppLanguage.ENGLISH || language == AppLanguage.BILINGUAL) {
-                        Text(
-                            text = currentQ.questionEn,
-                            style = if (language == AppLanguage.BILINGUAL) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
-                            fontWeight = if (language == AppLanguage.ENGLISH) FontWeight.Bold else FontWeight.Medium,
-                            color = if (language == AppLanguage.BILINGUAL) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-                        )
+                        if (language == AppLanguage.HINDI || language == AppLanguage.BILINGUAL) {
+                            Text(
+                                text = currentQ.questionHi,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        if (language == AppLanguage.BILINGUAL) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                        if (language == AppLanguage.ENGLISH || language == AppLanguage.BILINGUAL) {
+                            Text(
+                                text = currentQ.questionEn,
+                                style = if (language == AppLanguage.BILINGUAL) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
+                                fontWeight = if (language == AppLanguage.ENGLISH) FontWeight.Bold else FontWeight.Medium,
+                                color = if (language == AppLanguage.BILINGUAL) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
 
-                // 4 Identical Option Blocks
+                // 4 Options
                 val letters = listOf("A", "B", "C", "D")
                 for (idx in 0 until 4) {
                     val isSelected = selectedOption == idx
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = AppDesignTokens.OptionMinHeight)
                             .clickable { onSelectOption(currentQ.id, idx) }
                             .testTag("quiz_option_$idx"),
-                        shape = AppDesignTokens.OptionBlockShape,
+                        shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerLowest
                         },
-                        tonalElevation = 1.dp,
                         border = BorderStroke(
-                            width = if (isSelected) 2.dp else AppDesignTokens.BlockBorderWidth,
+                            width = if (isSelected) 2.dp else 1.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                         )
                     ) {
@@ -359,7 +390,7 @@ fun QuizScreen(
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
-                                    .clip(AppDesignTokens.IconBadgeSmallShape)
+                                    .clip(CircleShape)
                                     .background(
                                         if (isSelected) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.surfaceVariant
@@ -395,7 +426,13 @@ fun QuizScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                // Ad-free reassurance pill at bottom of active test
+                Text(
+                    text = strings.noAdsDuringTest,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
         }
     }
@@ -441,7 +478,7 @@ fun QuizScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(AppDesignTokens.IconBadgeShape)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(bg)
                                 .clickable {
                                     onJumpToIndex(index)
@@ -458,15 +495,17 @@ fun QuizScreen(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(14.dp))
-                AppPrimaryButton(
-                    text = strings.submitQuiz,
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
                     onClick = {
                         showPalette = false
                         showSubmitDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(strings.submitQuiz)
+                }
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
@@ -484,20 +523,18 @@ fun QuizScreen(
                 )
             },
             confirmButton = {
-                AppPrimaryButton(
-                    text = strings.confirm,
+                Button(
                     onClick = {
                         showSubmitDialog = false
                         onSubmit()
                     },
                     modifier = Modifier.testTag("quiz_confirm_submit_btn")
-                )
+                ) {
+                    Text(strings.confirm)
+                }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { showSubmitDialog = false },
-                    shape = AppDesignTokens.ButtonShape
-                ) {
+                TextButton(onClick = { showSubmitDialog = false }) {
                     Text(strings.cancel)
                 }
             }
@@ -510,20 +547,18 @@ fun QuizScreen(
             title = { Text("Leave Active Test?") },
             text = { Text("Your current timer and unsaved answers will be discarded if you leave now.") },
             confirmButton = {
-                AppPrimaryButton(
-                    text = "Exit Test",
+                Button(
                     onClick = {
                         showExitDialog = false
                         onAbort()
                     },
-                    containerColor = WrongRed
-                )
+                    colors = ButtonDefaults.buttonColors(containerColor = WrongRed)
+                ) {
+                    Text("Exit Test")
+                }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { showExitDialog = false },
-                    shape = AppDesignTokens.ButtonShape
-                ) {
+                TextButton(onClick = { showExitDialog = false }) {
                     Text("Resume")
                 }
             }

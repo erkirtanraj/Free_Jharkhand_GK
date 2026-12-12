@@ -11,6 +11,9 @@ import com.example.models.AppThemeMode
 import com.example.models.QuizAttempt
 import com.example.models.UserProgressSnapshot
 import com.example.services.StreakCalculator
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +25,12 @@ class SharedPrefsUserProgressRepository(
     private val prefs: SharedPreferences =
         context.getSharedPreferences(AppConfig.PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val attemptsAdapter = DomainJsonCodec.quizAttemptListAdapter
+    private val moshi: Moshi = Moshi.Builder()
+        .addLast(KotlinJsonAdapterFactory())
+        .build()
+
+    private val attemptsType = Types.newParameterizedType(List::class.java, QuizAttempt::class.java)
+    private val attemptsAdapter = moshi.adapter<List<QuizAttempt>>(attemptsType)
 
     private val _progressFlow = MutableStateFlow(readProgress())
     override val progressFlow: Flow<UserProgressSnapshot> = _progressFlow.asStateFlow()
@@ -37,20 +45,6 @@ class SharedPrefsUserProgressRepository(
         }
         prefs.edit().putStringSet(KEY_BOOKMARKS, updated).apply()
         _progressFlow.value = current.copy(bookmarkedQuestionIds = updated)
-    }
-
-    override suspend fun saveQuestionReport(questionId: String, reason: String, note: String) {
-        val current = _progressFlow.value
-        val updatedIds = current.reportedQuestionIds + questionId
-        val existingEntries = prefs.getStringSet(KEY_REPORT_LOG, emptySet()).orEmpty().toMutableSet()
-        val sanitizedNote = note.trim().replace("|", "/")
-        val entry = "$questionId|${reason.trim()}|$sanitizedNote|${System.currentTimeMillis()}"
-        existingEntries.add(entry)
-        prefs.edit()
-            .putStringSet(KEY_REPORTED_IDS, updatedIds)
-            .putStringSet(KEY_REPORT_LOG, existingEntries)
-            .apply()
-        _progressFlow.value = current.copy(reportedQuestionIds = updatedIds)
     }
 
     override suspend fun recordPracticeAnswer(questionId: String, isCorrect: Boolean) {
@@ -188,51 +182,36 @@ class SharedPrefsUserProgressRepository(
     }
 
     private fun readProgress(): UserProgressSnapshot {
-        val historyJson = safeGetString(KEY_QUIZ_HISTORY, null)
+        val historyJson = prefs.getString(KEY_QUIZ_HISTORY, null)
         val history = if (historyJson.isNullOrBlank()) {
             emptyList()
         } else {
             runCatching { attemptsAdapter.fromJson(historyJson).orEmpty() }.getOrDefault(emptyList())
         }
         return UserProgressSnapshot(
-            bookmarkedQuestionIds = safeGetStringSet(KEY_BOOKMARKS),
-            correctQuestionIds = safeGetStringSet(KEY_CORRECT_IDS),
-            wrongQuestionIds = safeGetStringSet(KEY_WRONG_IDS),
-            reportedQuestionIds = safeGetStringSet(KEY_REPORTED_IDS),
+            bookmarkedQuestionIds = prefs.getStringSet(KEY_BOOKMARKS, emptySet()).orEmpty().toSet(),
+            correctQuestionIds = prefs.getStringSet(KEY_CORRECT_IDS, emptySet()).orEmpty().toSet(),
+            wrongQuestionIds = prefs.getStringSet(KEY_WRONG_IDS, emptySet()).orEmpty().toSet(),
             quizHistory = history,
-            currentStreakDays = safeGetInt(KEY_CURRENT_STREAK, 0),
-            longestStreakDays = safeGetInt(KEY_LONGEST_STREAK, 0),
-            lastActiveDateKey = safeGetString(KEY_LAST_ACTIVE_DATE, null),
-            dailyQuizCompletedDateKey = safeGetString(KEY_DAILY_DONE_DATE, null),
-            unlockedRevisionBonus = safeGetBoolean(KEY_REVISION_BONUS, false)
+            currentStreakDays = prefs.getInt(KEY_CURRENT_STREAK, 0),
+            longestStreakDays = prefs.getInt(KEY_LONGEST_STREAK, 0),
+            lastActiveDateKey = prefs.getString(KEY_LAST_ACTIVE_DATE, null),
+            dailyQuizCompletedDateKey = prefs.getString(KEY_DAILY_DONE_DATE, null),
+            unlockedRevisionBonus = prefs.getBoolean(KEY_REVISION_BONUS, false)
         )
     }
 
     private fun readPreferences(): AppPreferences = AppPreferences(
-        onboardingCompleted = safeGetBoolean(KEY_ONBOARDING_DONE, false),
-        language = AppLanguage.fromKey(safeGetString(KEY_LANGUAGE, AppLanguage.BILINGUAL.key).orEmpty()),
-        themeMode = AppThemeMode.fromKey(safeGetString(KEY_THEME, AppThemeMode.SYSTEM.key).orEmpty()),
-        negativeMarkingEnabled = safeGetBoolean(KEY_NEGATIVE_MARKING, true)
+        onboardingCompleted = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
+        language = AppLanguage.fromKey(prefs.getString(KEY_LANGUAGE, AppLanguage.BILINGUAL.key).orEmpty()),
+        themeMode = AppThemeMode.fromKey(prefs.getString(KEY_THEME, AppThemeMode.SYSTEM.key).orEmpty()),
+        negativeMarkingEnabled = prefs.getBoolean(KEY_NEGATIVE_MARKING, true)
     )
-
-    private fun safeGetString(key: String, defaultValue: String?): String? =
-        runCatching { prefs.getString(key, defaultValue) }.getOrDefault(defaultValue)
-
-    private fun safeGetStringSet(key: String): Set<String> =
-        runCatching { prefs.getStringSet(key, emptySet()).orEmpty().toSet() }.getOrDefault(emptySet())
-
-    private fun safeGetInt(key: String, defaultValue: Int): Int =
-        runCatching { prefs.getInt(key, defaultValue) }.getOrDefault(defaultValue)
-
-    private fun safeGetBoolean(key: String, defaultValue: Boolean): Boolean =
-        runCatching { prefs.getBoolean(key, defaultValue) }.getOrDefault(defaultValue)
 
     companion object {
         private const val KEY_BOOKMARKS = "bookmarks"
         private const val KEY_CORRECT_IDS = "correct_ids"
         private const val KEY_WRONG_IDS = "wrong_ids"
-        private const val KEY_REPORTED_IDS = "reported_question_ids"
-        private const val KEY_REPORT_LOG = "reported_question_log"
         private const val KEY_QUIZ_HISTORY = "quiz_history_json"
         private const val KEY_CURRENT_STREAK = "current_streak"
         private const val KEY_LONGEST_STREAK = "longest_streak"

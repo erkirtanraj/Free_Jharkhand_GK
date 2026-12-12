@@ -1,5 +1,6 @@
 package com.example.features.result
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -20,8 +22,11 @@ import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,10 +34,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.DateUtils
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
@@ -40,10 +47,6 @@ import com.example.models.QuizAttempt
 import com.example.ui.theme.CorrectGreen
 import com.example.ui.theme.MarkedAmber
 import com.example.ui.theme.WrongRed
-import com.example.widgets.AppBlockSurface
-import com.example.widgets.AppDesignTokens
-import com.example.widgets.AppPrimaryButton
-import com.example.widgets.AppSecondaryButton
 import com.example.widgets.MetricChipTile
 import com.example.widgets.ScoreGaugeRing
 
@@ -52,6 +55,7 @@ import com.example.widgets.ScoreGaugeRing
 fun QuizResultScreen(
     attempt: QuizAttempt?,
     language: AppLanguage,
+    canShowAds: Boolean,
     onReviewAnswers: () -> Unit,
     onRetake: () -> Unit,
     onGoHome: () -> Unit
@@ -81,12 +85,8 @@ fun QuizResultScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text("No quiz result available yet.")
-                Spacer(modifier = Modifier.height(14.dp))
-                AppPrimaryButton(
-                    text = strings.backToHome,
-                    onClick = onGoHome,
-                    leadingIcon = Icons.Filled.Home
-                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(onClick = onGoHome) { Text(strings.backToHome) }
             }
             return@Scaffold
         }
@@ -107,12 +107,19 @@ fun QuizResultScreen(
                 .padding(16.dp)
                 .testTag("quiz_result_screen"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Hero Score Block
-            AppBlockSurface {
+            // Hero Score Card
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -133,7 +140,7 @@ fun QuizResultScreen(
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = MaterialTheme.colorScheme.primaryContainer
@@ -161,7 +168,7 @@ fun QuizResultScreen(
                 }
             }
 
-            // 2x2 Identical Metric Breakdown Blocks
+            // 2x2 Breakdown Grid
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -201,37 +208,55 @@ fun QuizResultScreen(
                 )
             }
 
-            // Identical Action Buttons
-            AppPrimaryButton(
-                text = strings.reviewAnswers,
+            // Action Buttons
+            Button(
                 onClick = onReviewAnswers,
-                leadingIcon = Icons.Filled.RateReview,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("result_review_answers_btn")
-            )
+                    .height(52.dp)
+                    .testTag("result_review_answers_btn"),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Filled.RateReview, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(strings.reviewAnswers, fontWeight = FontWeight.Bold)
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                AppSecondaryButton(
-                    text = strings.retakeQuiz,
+                OutlinedButton(
                     onClick = onRetake,
-                    leadingIcon = Icons.Filled.Refresh,
                     modifier = Modifier
                         .weight(1f)
-                        .testTag("result_retake_btn")
-                )
-                AppSecondaryButton(
-                    text = strings.backToHome,
+                        .height(48.dp)
+                        .testTag("result_retake_btn"),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.retakeQuiz)
+                }
+                OutlinedButton(
                     onClick = onGoHome,
-                    leadingIcon = Icons.Filled.Home,
                     modifier = Modifier
                         .weight(1f)
-                        .testTag("result_home_btn")
-                )
+                        .height(48.dp)
+                        .testTag("result_home_btn"),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Filled.Home, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.backToHome)
+                }
             }
+
+            // Post-test Adaptive Banner (clearly below action buttons to prevent accidental taps)
+            AdaptiveBannerAdSlot(
+                canShowAds = canShowAds,
+                adLabel = strings.adLabel
+            )
         }
     }
 }

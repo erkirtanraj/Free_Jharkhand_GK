@@ -1,0 +1,124 @@
+package com.example
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.example.ads.AdConfig
+import com.example.ads.AdFrequencyManager
+import com.example.ads.AdMobManager
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class AdMobManagerTest {
+
+    @Test
+    fun `active test suppresses banner interstitial rewarded and app open ads`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = AdMobManager(context)
+
+        assertTrue(manager.canShowBanner())
+        assertTrue(manager.canShowInterstitial())
+        assertTrue(manager.canShowRewarded())
+        assertFalse(manager.status.value.isActiveTestRunning)
+
+        // Start timed quiz/mock test — ALL ad formats must be blocked immediately
+        manager.setActiveTestRunning(true)
+        assertTrue(manager.status.value.isActiveTestRunning)
+        assertFalse(manager.canShowBanner())
+        assertFalse(manager.canShowInterstitial())
+        assertFalse(manager.canShowRewarded())
+        assertFalse(manager.frequencyManager.canShowAppOpen())
+
+        // Banner creation must return null while active test is running
+        assertNull(manager.createAndLoadBannerAdView(context, adWidthDp = 360))
+
+        // End active test — ad eligibility restored
+        manager.setActiveTestRunning(false)
+        assertFalse(manager.status.value.isActiveTestRunning)
+        assertTrue(manager.canShowBanner())
+        assertTrue(manager.canShowInterstitial())
+        assertTrue(manager.canShowRewarded())
+    }
+
+    @Test
+    fun `interstitial frequency manager enforces 120s cooldown and 4 per hour rolling cap`() {
+        var now = 10_000_000L
+        val freq = AdFrequencyManager(timeProvider = { now })
+
+        repeat(AdFrequencyManager.MAX_INTERSTITIALS_PER_HOUR) {
+            assertTrue("Expected impression #$it allowed", freq.canShowInterstitial())
+            freq.recordInterstitialShown()
+            assertFalse("Expected cooldown immediately after impression #$it", freq.canShowInterstitial())
+            now += AdFrequencyManager.INTERSTITIAL_COOLDOWN_MS + 1_000L
+        }
+
+        // 5th impression within the same rolling hour must be blocked even past 120s cooldown
+        assertFalse(freq.canShowInterstitial())
+
+        // Once the oldest impression ages past 1 hour, impressions resume
+        now += AdFrequencyManager.ONE_HOUR_MS
+        assertTrue(freq.canShowInterstitial())
+    }
+
+    @Test
+    fun `app open ad enforces 4 hour cooldown and 4 hour cache freshness`() {
+        var now = 50_000_000L
+        val freq = AdFrequencyManager(timeProvider = { now })
+
+        val loadedAt = now
+        assertTrue(freq.isAppOpenAdFresh(loadedAt))
+        now += AdFrequencyManager.APP_OPEN_EXPIRY_MS - 1_000L
+        assertTrue(freq.isAppOpenAdFresh(loadedAt))
+        now += 2_000L
+        assertFalse("App Open ad older than 4 hours must be treated as expired", freq.isAppOpenAdFresh(loadedAt))
+
+        assertTrue(freq.canShowAppOpen())
+        freq.recordAppOpenShown()
+        assertFalse(freq.canShowAppOpen())
+
+        now += AdFrequencyManager.APP_OPEN_COOLDOWN_MS
+        assertTrue(freq.canShowAppOpen())
+    }
+
+    @Test
+    fun `interstitial and rewarded show calls gracefully handle unloaded offline state`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = AdMobManager(context)
+
+        var interstitialDismissed = false
+        manager.showInterstitialAd(activity = null) {
+            interstitialDismissed = true
+        }
+        assertTrue("Interstitial must invoke onDismissed when unavailable", interstitialDismissed)
+
+        var rewardEarned = false
+        var offlineFallbackTriggered = false
+        manager.showRewardedAd(
+            activity = null,
+            onRewardEarned = { rewardEarned = true },
+            onOfflineFallback = { offlineFallbackTriggered = true }
+        )
+        assertFalse(rewardEarned)
+        assertTrue("Rewarded ad must gracefully invoke onOfflineFallback when unavailable", offlineFallbackTriggered)
+    }
+
+    @Test
+    fun `debug builds use official Google test IDs while retaining exact production IDs`() {
+        assertTrue("Unit tests run in debug variant and must use Google test ad IDs", AdConfig.isUsingTestAds)
+        assertTrue(AdConfig.bannerAdUnitId.startsWith("ca-app-pub-3940256099942544/"))
+        assertTrue(AdConfig.interstitialAdUnitId.startsWith("ca-app-pub-3940256099942544/"))
+        assertTrue(AdConfig.rewardedAdUnitId.startsWith("ca-app-pub-3940256099942544/"))
+
+        assertEquals("ca-app-pub-1497999769346566~5037716904", AdConfig.ADMOB_APP_ID)
+        assertEquals("ca-app-pub-1497999769346566/9102899082", AdConfig.PROD_BANNER_ID)
+        assertEquals("ca-app-pub-1497999769346566/1633979317", AdConfig.PROD_INTERSTITIAL_ID)
+        assertEquals("ca-app-pub-1497999769346566/1098471896", AdConfig.PROD_REWARDED_ID)
+    }
+}
