@@ -231,14 +231,14 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
         }
 
         fun navigateNextPage(route: String) {
-            runWithRewardedAd {
+            proceedWithoutForcedAd {
                 navController.navigate(route)
             }
         }
 
         fun navigateTab(route: String) {
             if (route == currentRoute) return
-            runWithRewardedAd {
+            proceedWithoutForcedAd {
                 navController.navigate(route) {
                     popUpTo(navController.graph.findStartDestination().id) {
                         saveState = true
@@ -257,7 +257,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
             customTitleHi: String? = null
         ) {
             // Start the requested quiz immediately; never interrupt an exam start with an ad.
-            runWithRewardedAd {
+            proceedWithoutForcedAd {
                 val started = viewModel.startQuiz(
                     mode = mode,
                     subjectFilter = subjectId,
@@ -280,7 +280,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
             questionDate: String? = null,
             randomOrder: Boolean = false
         ) {
-            runWithRewardedAd {
+            proceedWithoutForcedAd {
                 viewModel.startPractice(
                     subjectId = subjectId,
                     difficulty = null,
@@ -375,7 +375,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                 language = uiState.preferences.language,
                                 onLanguageChange = viewModel::setLanguage,
                                 onFinish = {
-                                    runWithRewardedAd {
+                                    proceedWithoutForcedAd {
                                         viewModel.completeOnboarding()
                                         navController.navigate(AppRoutes.HOME) {
                                             popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
@@ -584,7 +584,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                     launchQuiz(mode, subj)
                                 },
                                 onGoHome = {
-                                    runWithRewardedAd {
+                                    proceedWithoutForcedAd {
                                         navController.navigate(AppRoutes.HOME) {
                                             popUpTo(AppRoutes.HOME) { inclusive = false }
                                             launchSingleTop = true
