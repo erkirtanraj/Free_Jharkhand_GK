@@ -15,6 +15,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
@@ -157,6 +158,8 @@ fun AdaptiveBannerAdSlot(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
+                // Reserve a stable ad slot while loading to prevent content from shifting.
+                .heightIn(min = 100.dp)
                 .padding(vertical = if (isLoaded) 8.dp else 0.dp)
                 .testTag("adaptive_banner_ad_slot"),
             shape = AppDesignTokens.BlockShape,
