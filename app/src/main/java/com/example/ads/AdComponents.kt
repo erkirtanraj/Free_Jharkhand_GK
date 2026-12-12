@@ -58,7 +58,7 @@ val LocalAdMobManager = staticCompositionLocalOf<AdMobManager?> { null }
  *   never exceeds the container width (preventing GMA "Not enough space to show ad" drops).
  * - Attaches the [com.google.android.gms.ads.AdView] to the Android View hierarchy immediately
  *   so GMA WebView creatives render reliably while keeping zero visible chrome before load.
- * - Reloads every 30 seconds while resumed, with fast retry if an initial request fails.
+ * - Refreshes no more often than every 60 seconds while resumed.
  * - Properly pauses, resumes, and destroys the underlying [com.google.android.gms.ads.AdView].
  */
 @Composable
@@ -107,13 +107,13 @@ fun AdaptiveBannerAdSlot(
             managerStatus?.sdkInitialized == true
         }
 
-        // Fast retry (8s) on load failure, or trigger load once if SDK finishes initializing after AdView creation
+        // Retry a failed load no sooner than the recommended 60-second interval; also load once when SDK initialization completes.
         LaunchedEffect(adView, failedCount, managerStatus?.sdkInitialized) {
             if (adView == null || isLoaded) return@LaunchedEffect
             val manager = adMobManager ?: AdMobManager(context.applicationContext)
             when {
                 failedCount > 0 -> {
-                    delay(8_000L)
+                    delay(AdConfig.AD_RELOAD_INTERVAL_MS)
                     if (!isLoaded) {
                         manager.reloadBannerAdView(adView)
                     }
@@ -124,7 +124,7 @@ fun AdaptiveBannerAdSlot(
             }
         }
 
-        // Periodic 30-second refresh loop while foregrounded & resumed
+        // Periodic 60-second refresh loop while foregrounded & resumed
         LaunchedEffect(adView, lifecycleOwner, adMobManager) {
             if (adView == null) return@LaunchedEffect
             val manager = adMobManager ?: AdMobManager(context.applicationContext)
