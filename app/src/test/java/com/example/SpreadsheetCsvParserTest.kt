@@ -105,14 +105,17 @@ class SpreadsheetCsvParserTest {
             JGK-901,History,Duplicate,EASY,डुप्लिकेट?,Duplicate?,अ,A,ब,B,स,C,द,D,B,"डुप्लिकेट",ACTIVE
             JGK-902,History,Inactive,HARD,निष्क्रिय?,Inactive?,अ,A,ब,B,स,C,द,D,C,"हटाया गया",INACTIVE
             JGK-903,Polity & Administration,Draft,EASY,ड्राफ्ट?,Draft?,अ,A,ब,B,स,C,द,D,D,"ड्राफ्ट",DRAFT
+            JGK-904,History,Inactive first,HARD,निष्क्रिय?,Inactive first?,अ,A,ब,B,स,C,द,D,A,"हटाया गया",INACTIVE
+            JGK-904,History,Valid revision,EASY,सक्रिय प्रश्न?,Valid active question?,अ,A,ब,B,स,C,द,D,B,"सक्रिय प्रश्न",ACTIVE
         """.trimIndent()
 
         val parsed = SpreadsheetCsvParser.parseQuestions(csv)
-        assertEquals(1, parsed.size)
+        assertEquals(2, parsed.size)
         assertEquals("JGK-901", parsed.first().id)
         assertEquals("geography", parsed.first().subject)
         assertEquals("Waterfalls", parsed.first().topic)
         assertEquals("MEDIUM", parsed.first().difficulty)
+        assertEquals("Valid revision", parsed.first { it.id == "JGK-904" }.topic)
     }
 
     @Test
