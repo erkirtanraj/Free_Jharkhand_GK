@@ -14,13 +14,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,15 +43,26 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import kotlinx.coroutines.delay
 
+/**
+ * Branded Splash Screen shown immediately on app icon tap, then routing directly to the Home dashboard
+ * once local offline question & note banks are ready (with a brief 1.1s display and 2.5s fail-safe ceiling).
+ */
 @Composable
 fun SplashScreen(
     isLoadingData: Boolean,
-    onboardingCompleted: Boolean,
-    onNavigateToOnboarding: () -> Unit,
     onNavigateToHome: () -> Unit
 ) {
     val scale = remember { Animatable(0.75f) }
     val alpha = remember { Animatable(0f) }
+    var minDisplayElapsed by remember { mutableStateOf(false) }
+    var hasNavigated by remember { mutableStateOf(false) }
+    val latestOnNavigateToHome by rememberUpdatedState(onNavigateToHome)
+
+    fun navigateToHomeOnce() {
+        if (hasNavigated) return
+        hasNavigated = true
+        latestOnNavigateToHome()
+    }
 
     LaunchedEffect(Unit) {
         scale.animateTo(
@@ -56,19 +73,28 @@ fun SplashScreen(
             )
         )
     }
+
     LaunchedEffect(Unit) {
-        alpha.animateTo(1f, animationSpec = tween(600))
+        alpha.animateTo(1f, animationSpec = tween(420))
     }
 
-    LaunchedEffect(isLoadingData, onboardingCompleted) {
-        if (!isLoadingData) {
-            delay(1_150L)
-            if (onboardingCompleted) {
-                onNavigateToHome()
-            } else {
-                onNavigateToOnboarding()
-            }
+    // Ensure the Splash screen displays smoothly after tapping the launcher icon
+    LaunchedEffect(Unit) {
+        delay(1_100L)
+        minDisplayElapsed = true
+    }
+
+    // Route directly to Home as soon as minimum splash display and offline data load both finish
+    LaunchedEffect(minDisplayElapsed, isLoadingData) {
+        if (minDisplayElapsed && !isLoadingData) {
+            navigateToHomeOnce()
         }
+    }
+
+    // Fail-safe ceiling so SplashScreen can never stall indefinitely on any device
+    LaunchedEffect(Unit) {
+        delay(2_500L)
+        navigateToHomeOnce()
     }
 
     Box(
@@ -137,6 +163,15 @@ fun SplashScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(28.dp))
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .width(156.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(999.dp)),
+                color = Color(0xFFF6C65B),
+                trackColor = Color.White.copy(alpha = 0.18f)
+            )
         }
     }
 }

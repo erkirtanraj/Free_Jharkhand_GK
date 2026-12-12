@@ -11,9 +11,6 @@ import com.example.models.AppThemeMode
 import com.example.models.QuizAttempt
 import com.example.models.UserProgressSnapshot
 import com.example.services.StreakCalculator
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,12 +22,7 @@ class SharedPrefsUserProgressRepository(
     private val prefs: SharedPreferences =
         context.getSharedPreferences(AppConfig.PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val moshi: Moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
-
-    private val attemptsType = Types.newParameterizedType(List::class.java, QuizAttempt::class.java)
-    private val attemptsAdapter = moshi.adapter<List<QuizAttempt>>(attemptsType)
+    private val attemptsAdapter = DomainJsonCodec.quizAttemptListAdapter
 
     private val _progressFlow = MutableStateFlow(readProgress())
     override val progressFlow: Flow<UserProgressSnapshot> = _progressFlow.asStateFlow()
@@ -80,6 +72,17 @@ class SharedPrefsUserProgressRepository(
             longestStreakDays = streakUpdate.longestStreak,
             lastActiveDateKey = streakUpdate.lastActiveDateKey
         )
+    }
+
+    override suspend fun saveQuestionReport(questionId: String, reason: String, note: String) {
+        val existing = safeGetStringSet(KEY_QUESTION_REPORTS).toMutableSet()
+        val sanitizedReason = reason.trim().replace("|", "/")
+        val sanitizedNote = note.trim().replace("|", "/")
+        val entry = "${System.currentTimeMillis()}|$questionId|$sanitizedReason|$sanitizedNote"
+        existing.add(entry)
+        // Keep the latest 100 reports locally
+        val trimmed = existing.sortedDescending().take(100).toSet()
+        prefs.edit().putStringSet(KEY_QUESTION_REPORTS, trimmed).apply()
     }
 
     override suspend fun saveQuizAttempt(attempt: QuizAttempt, isDailyQuiz: Boolean) {
@@ -182,31 +185,43 @@ class SharedPrefsUserProgressRepository(
     }
 
     private fun readProgress(): UserProgressSnapshot {
-        val historyJson = prefs.getString(KEY_QUIZ_HISTORY, null)
+        val historyJson = safeGetString(KEY_QUIZ_HISTORY, null)
         val history = if (historyJson.isNullOrBlank()) {
             emptyList()
         } else {
             runCatching { attemptsAdapter.fromJson(historyJson).orEmpty() }.getOrDefault(emptyList())
         }
         return UserProgressSnapshot(
-            bookmarkedQuestionIds = prefs.getStringSet(KEY_BOOKMARKS, emptySet()).orEmpty().toSet(),
-            correctQuestionIds = prefs.getStringSet(KEY_CORRECT_IDS, emptySet()).orEmpty().toSet(),
-            wrongQuestionIds = prefs.getStringSet(KEY_WRONG_IDS, emptySet()).orEmpty().toSet(),
+            bookmarkedQuestionIds = safeGetStringSet(KEY_BOOKMARKS),
+            correctQuestionIds = safeGetStringSet(KEY_CORRECT_IDS),
+            wrongQuestionIds = safeGetStringSet(KEY_WRONG_IDS),
             quizHistory = history,
-            currentStreakDays = prefs.getInt(KEY_CURRENT_STREAK, 0),
-            longestStreakDays = prefs.getInt(KEY_LONGEST_STREAK, 0),
-            lastActiveDateKey = prefs.getString(KEY_LAST_ACTIVE_DATE, null),
-            dailyQuizCompletedDateKey = prefs.getString(KEY_DAILY_DONE_DATE, null),
-            unlockedRevisionBonus = prefs.getBoolean(KEY_REVISION_BONUS, false)
+            currentStreakDays = safeGetInt(KEY_CURRENT_STREAK, 0),
+            longestStreakDays = safeGetInt(KEY_LONGEST_STREAK, 0),
+            lastActiveDateKey = safeGetString(KEY_LAST_ACTIVE_DATE, null),
+            dailyQuizCompletedDateKey = safeGetString(KEY_DAILY_DONE_DATE, null),
+            unlockedRevisionBonus = safeGetBoolean(KEY_REVISION_BONUS, false)
         )
     }
 
     private fun readPreferences(): AppPreferences = AppPreferences(
-        onboardingCompleted = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
-        language = AppLanguage.fromKey(prefs.getString(KEY_LANGUAGE, AppLanguage.BILINGUAL.key).orEmpty()),
-        themeMode = AppThemeMode.fromKey(prefs.getString(KEY_THEME, AppThemeMode.SYSTEM.key).orEmpty()),
-        negativeMarkingEnabled = prefs.getBoolean(KEY_NEGATIVE_MARKING, true)
+        onboardingCompleted = safeGetBoolean(KEY_ONBOARDING_DONE, false),
+        language = AppLanguage.fromKey(safeGetString(KEY_LANGUAGE, AppLanguage.BILINGUAL.key).orEmpty()),
+        themeMode = AppThemeMode.fromKey(safeGetString(KEY_THEME, AppThemeMode.SYSTEM.key).orEmpty()),
+        negativeMarkingEnabled = safeGetBoolean(KEY_NEGATIVE_MARKING, true)
     )
+
+    private fun safeGetString(key: String, defaultValue: String?): String? =
+        runCatching { prefs.getString(key, defaultValue) }.getOrDefault(defaultValue)
+
+    private fun safeGetStringSet(key: String): Set<String> =
+        runCatching { prefs.getStringSet(key, emptySet()).orEmpty().toSet() }.getOrDefault(emptySet())
+
+    private fun safeGetInt(key: String, defaultValue: Int): Int =
+        runCatching { prefs.getInt(key, defaultValue) }.getOrDefault(defaultValue)
+
+    private fun safeGetBoolean(key: String, defaultValue: Boolean): Boolean =
+        runCatching { prefs.getBoolean(key, defaultValue) }.getOrDefault(defaultValue)
 
     companion object {
         private const val KEY_BOOKMARKS = "bookmarks"
@@ -222,5 +237,6 @@ class SharedPrefsUserProgressRepository(
         private const val KEY_LANGUAGE = "app_language"
         private const val KEY_THEME = "app_theme"
         private const val KEY_NEGATIVE_MARKING = "negative_marking"
+        private const val KEY_QUESTION_REPORTS = "question_reports"
     }
 }

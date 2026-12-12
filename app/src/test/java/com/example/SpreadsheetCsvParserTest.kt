@@ -116,6 +116,28 @@ class SpreadsheetCsvParserTest {
     }
 
     @Test
+    fun `inactive, draft, and malformed rows never block a subsequent valid ACTIVE revision with the same ID`() {
+        val csv = """
+            Question ID,Category,Sub-Topic,Difficulty Level,Question (Hindi),Question (English),Option A (Hindi),Option A (English),Option B (Hindi),Option B (English),Option C (Hindi),Option C (English),Option D (Hindi),Option D (English),Correct Answer,Explanation,Status
+            JGK-501,History,Old Inactive,EASY,पुराना प्रश्न?,Old inactive question?,अ,A,ब,B,स,C,द,D,A,"पुराना",INACTIVE
+            JGK-501,History,Draft Rev,MEDIUM,ड्राफ्ट प्रश्न?,Draft question?,अ,A,ब,B,स,C,द,D,B,"ड्राफ्ट",DRAFT
+            JGK-501,History,Malformed Opts,MEDIUM,अधूरा प्रश्न?,Missing option D?,अ,A,ब,B,स,C,,,A,"अधूरा",ACTIVE
+            JGK-501,History,Invalid Answer,MEDIUM,गलत उत्तर कोड?,Invalid answer letter?,अ,A,ब,B,स,C,द,D,Z,"गलत",ACTIVE
+            JGK-501,History,Birsa Munda,EASY,बिरसा मुंडा का जन्म कहाँ हुआ था?,Where was Birsa Munda born?,उलिहातू,Ulihatu,रांची,Ranchi,हजारीबाग,Hazaribagh,दुमका,Dumka,A,"उलिहातू (खूंटी जिले) में हुआ था।",ACTIVE
+            JGK-501,History,Duplicate Active,HARD,दूसरा सक्रिय डुप्लिकेट?,Second active duplicate?,अ,A,ब,B,स,C,द,D,D,"डुप्लिकेट",ACTIVE
+        """.trimIndent()
+
+        val parsed = SpreadsheetCsvParser.parseQuestions(csv)
+        assertEquals("Only the single valid ACTIVE revision must be kept", 1, parsed.size)
+        val q = parsed.first()
+        assertEquals("JGK-501", q.id)
+        assertEquals("Where was Birsa Munda born?", q.questionEn)
+        assertTrue(q.questionHi.contains("बिरसा मुंडा"))
+        assertEquals(0, q.correctIndex)
+        assertEquals("Birsa Munda", q.topic)
+    }
+
+    @Test
     fun `url security validator recognizes Google Sheets CSV URLs and rejects insecure hosts`() {
         assertTrue(UrlSecurityValidator.isSpreadsheetCsvUrl("https://docs.google.com/spreadsheets/d/abc/export?format=csv"))
         assertTrue(UrlSecurityValidator.isSpreadsheetCsvUrl("https://example.com/questions.csv"))

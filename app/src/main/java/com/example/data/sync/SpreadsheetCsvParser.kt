@@ -52,7 +52,7 @@ object SpreadsheetCsvParser {
             }
 
             val id = col("Question_ID", "Question ID", "ID", "Subject Domain")
-            if (id.isBlank() || !seenIds.add(id)) continue
+            if (id.isBlank()) continue
 
             val status = col("Status").ifBlank { "ACTIVE" }.uppercase()
             if (status != "ACTIVE") continue
@@ -93,6 +93,10 @@ object SpreadsheetCsvParser {
                 "D" -> 3
                 else -> continue
             }
+
+            // Reserve Question ID only AFTER all row validations pass so inactive, draft,
+            // or malformed rows never block a subsequent valid ACTIVE revision with the same ID.
+            if (!seenIds.add(id)) continue
 
             val rawExplanation = col("Explanation")
             val explanationHi = col("Explanation_Hindi", "Explanation (Hindi)").ifBlank { rawExplanation }

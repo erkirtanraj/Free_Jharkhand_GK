@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.LocalJsonQuestionRepository
 import com.example.data.local.LocalJsonStudyRepository
@@ -12,11 +13,14 @@ import com.example.services.QuizEngine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -74,5 +78,50 @@ class ExampleRobolectricTest {
         assertEquals(1, progress.currentStreakDays)
         assertEquals(AppLanguage.HINDI, prefs.language)
         assertEquals(AppThemeMode.DARK, prefs.themeMode)
+    }
+
+    @Test
+    fun `shared preferences repository recovers safely from corrupted or wrong-type backup data`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("jharkhand_gk_local_prefs", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("streak_days", "not_an_int")
+            .putInt("bookmarks", 42)
+            .putString("quiz_history_json", "{invalid-json")
+            .putInt("language", 99)
+            .putString("onboarding_done", "true_as_string")
+            .commit()
+
+        val repo = SharedPrefsUserProgressRepository(context)
+        val loadedProgress = repo.progressFlow.first()
+        val loadedPrefs = repo.preferencesFlow.first()
+
+        assertEquals(0, loadedProgress.currentStreakDays)
+        assertTrue(loadedProgress.bookmarkedQuestionIds.isEmpty())
+        assertTrue(loadedProgress.quizHistory.isEmpty())
+        assertEquals(AppLanguage.BILINGUAL, loadedPrefs.language)
+    }
+
+    @Test
+    fun `main activity cold starts cleanly and loads launcher resources without crashing`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val drawables = listOf(
+            R.drawable.ic_jharkhand_gk_fg_1795108347617,
+            R.drawable.img_hero_jharkhand_1795108349333,
+            R.drawable.img_onboarding_study_1795108349314
+        )
+        drawables.forEach { resId ->
+            BitmapFactory.decodeResource(context.resources, resId, opts)
+            assertTrue("Expected drawable $resId to stay within GPU texture limits", opts.outWidth <= 2048)
+            assertTrue("Expected drawable $resId height to stay within GPU texture limits", opts.outHeight <= 2048)
+        }
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        ShadowLooper.idleMainLooper()
+        val activity = controller.get()
+        assertNotNull(activity)
+        assertTrue(!activity.isFinishing)
+        controller.pause().stop().destroy()
     }
 }

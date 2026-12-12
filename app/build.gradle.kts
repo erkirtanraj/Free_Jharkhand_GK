@@ -16,8 +16,8 @@ android {
     applicationId = "com.freejharkhand.gk"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 8
+    versionName = "8.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -43,7 +43,11 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
+      ndk {
+        debugSymbolLevel = "FULL"
+      }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -134,6 +138,11 @@ dependencies {
   // implementation(libs.retrofit)
   implementation(libs.play.services.ads)
   implementation(libs.user.messaging.platform)
+  constraints {
+    implementation(libs.androidx.fragment) {
+      because("Upgrade outdated transitive androidx.fragment:fragment:1.1.0 pulled in by Play Services Ads/Basement")
+    }
+  }
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

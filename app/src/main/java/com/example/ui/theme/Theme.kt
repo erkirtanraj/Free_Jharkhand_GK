@@ -1,6 +1,8 @@
 package com.example.ui.theme
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -9,6 +11,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -77,6 +80,18 @@ val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
+/**
+ * Subtle multi-stop atmospheric background brush aligned with the Sal-Mist (Light)
+ * and Deep Sal-Canopy (Dark) theme palettes.
+ */
+fun appCanvasBrush(darkTheme: Boolean): Brush = Brush.verticalGradient(
+    colors = if (darkTheme) {
+        listOf(CanvasGradientTopDark, CanvasGradientMidDark, CanvasGradientBottomDark)
+    } else {
+        listOf(CanvasGradientTopLight, CanvasGradientMidLight, CanvasGradientBottomLight)
+    }
+)
+
 @Composable
 fun JharkhandGkTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -87,7 +102,7 @@ fun JharkhandGkTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as? Activity)?.window
+            val window = view.context.findThemeActivity()?.window
             if (window != null) {
                 WindowCompat.getInsetsController(window, view).apply {
                     isAppearanceLightStatusBars = !darkTheme
@@ -103,4 +118,10 @@ fun JharkhandGkTheme(
         shapes = AppShapes,
         content = content
     )
+}
+
+private tailrec fun Context.findThemeActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findThemeActivity()
+    else -> null
 }

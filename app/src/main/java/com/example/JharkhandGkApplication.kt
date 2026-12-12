@@ -8,7 +8,6 @@ import com.example.data.local.SharedPrefsUserProgressRepository
 import com.example.data.repository.QuestionRepository
 import com.example.data.repository.StudyRepository
 import com.example.data.repository.UserProgressRepository
-
 import com.example.data.sync.QuestionSyncManager
 
 /**
@@ -16,6 +15,10 @@ import com.example.data.sync.QuestionSyncManager
  * Phase 1 + Excel Sync reads from synced local cache / bundled Excel JSONs and SharedPreferences.
  */
 class AppContainer(application: Application) {
+    val adMobManager: AdMobManager by lazy {
+        AdMobManager(application.applicationContext)
+    }
+
     val questionSyncManager: QuestionSyncManager by lazy {
         QuestionSyncManager(application.applicationContext)
     }
@@ -30,10 +33,6 @@ class AppContainer(application: Application) {
 
     val userProgressRepository: UserProgressRepository by lazy {
         SharedPrefsUserProgressRepository(application.applicationContext)
-    }
-
-    val adMobManager: AdMobManager by lazy {
-        AdMobManager(application.applicationContext)
     }
 }
 

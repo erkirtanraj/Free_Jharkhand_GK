@@ -3,8 +3,6 @@ package com.example.providers
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.ads.AdMobManager
-import com.example.ads.AdStatusState
 import com.example.core.DateUtils
 import com.example.data.repository.QuestionRepository
 import com.example.data.repository.StudyRepository
@@ -50,6 +48,7 @@ data class ActiveQuizState(
     val markedForReview: Set<String> = emptySet(),
     val totalDurationSeconds: Int = 600,
     val remainingSeconds: Int = 600,
+    val endTimeMillis: Long = 0L,
     val negativeMarkingEnabled: Boolean = true,
     val isFinished: Boolean = false
 ) {
@@ -64,6 +63,7 @@ data class PracticeSessionState(
     val selectedSection: QuestionSection? = null,
     val selectedExamType: String? = null,
     val selectedDate: String? = null,
+    val searchQuery: String = "",
     val isRandomOrder: Boolean = false,
     val questions: List<Question> = emptyList(),
     val currentIndex: Int = 0,
@@ -79,7 +79,6 @@ data class MainUiState(
     val studyNotes: List<StudyNote> = emptyList(),
     val progress: UserProgressSnapshot = UserProgressSnapshot(),
     val preferences: AppPreferences = AppPreferences(),
-    val adStatus: AdStatusState = AdStatusState(),
     val syncState: QuestionSyncState = QuestionSyncState(),
     val lastCompletedAttempt: QuizAttempt? = null,
     val activeReviewAttempt: QuizAttempt? = null
@@ -114,7 +113,7 @@ class AppViewModel(
     private val studyRepository: StudyRepository,
     private val userProgressRepository: UserProgressRepository,
     private val questionSyncManager: QuestionSyncManager,
-    val adMobManager: AdMobManager
+    private val clockProvider: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
     private val _questions = MutableStateFlow<List<Question>>(emptyList())
@@ -151,7 +150,6 @@ class AppViewModel(
             studyNotes = notes,
             progress = progress,
             preferences = prefs,
-            adStatus = adMobManager.status.value,
             syncState = questionSyncManager.syncState.value,
             lastCompletedAttempt = _lastCompletedAttempt.value,
             activeReviewAttempt = _activeReviewAttempt.value
@@ -160,8 +158,6 @@ class AppViewModel(
         state.copy(lastCompletedAttempt = lastAttempt)
     }.combine(_activeReviewAttempt) { state, reviewAttempt ->
         state.copy(activeReviewAttempt = reviewAttempt)
-    }.combine(adMobManager.status) { state, adStatus ->
-        state.copy(adStatus = adStatus)
     }.combine(questionSyncManager.syncState) { state, syncState ->
         state.copy(syncState = syncState)
     }.stateIn(
@@ -177,17 +173,24 @@ class AppViewModel(
     private fun loadOfflineData() {
         viewModelScope.launch {
             _isLoading.value = true
-            val loadedQuestions = questionRepository.getAllQuestions()
-            val loadedNotes = studyRepository.getAllStudyNotes()
-            _questions.value = loadedQuestions
-            _studyNotes.value = loadedNotes
-            _practiceState.value = PracticeSessionState(questions = loadedQuestions)
-            _isLoading.value = false
+            try {
+                val loadedQuestions = runCatching { questionRepository.getAllQuestions() }
+                    .getOrDefault(emptyList())
+                val loadedNotes = runCatching { studyRepository.getAllStudyNotes() }
+                    .getOrDefault(emptyList())
+                _questions.value = loadedQuestions
+                _studyNotes.value = loadedNotes
+                _practiceState.value = PracticeSessionState(questions = loadedQuestions)
+            } finally {
+                _isLoading.value = false
+            }
 
             // Background version check when internet & Firebase Hosting URL are configured
-            val syncResult = questionSyncManager.syncIfNeeded(force = false)
-            if (syncResult is SyncCheckResult.Updated) {
-                refreshQuestionsFromRepository()
+            runCatching {
+                val syncResult = questionSyncManager.syncIfNeeded(force = false)
+                if (syncResult is SyncCheckResult.Updated) {
+                    refreshQuestionsFromRepository()
+                }
             }
         }
     }
@@ -202,6 +205,7 @@ class AppViewModel(
             section = currentPractice.selectedSection,
             examType = currentPractice.selectedExamType,
             questionDate = currentPractice.selectedDate,
+            searchQuery = currentPractice.searchQuery,
             randomOrder = currentPractice.isRandomOrder
         )
     }
@@ -285,7 +289,13 @@ class AppViewModel(
         viewModelScope.launch { userProgressRepository.setUnlockedRevisionBonus(true) }
     }
 
-    // --- Practice Mode (supports Subject, Difficulty, Excel Section, Exam Type, Date & Random Mode) ---
+    fun reportQuestion(questionId: String, reason: String, note: String = "") {
+        viewModelScope.launch {
+            userProgressRepository.saveQuestionReport(questionId, reason, note)
+        }
+    }
+
+    // --- Practice Mode (supports Subject, Difficulty, Excel Section, Exam Type, Date, Search & Random Mode) ---
 
     fun startPractice(
         subjectId: SubjectId? = null,
@@ -293,16 +303,19 @@ class AppViewModel(
         section: QuestionSection? = null,
         examType: String? = null,
         questionDate: String? = null,
+        searchQuery: String = "",
         randomOrder: Boolean = false
     ) {
         val all = _questions.value
+        val normalizedQuery = searchQuery.trim().lowercase()
         val filtered = all.filter { q ->
             (subjectId == null || q.subjectId == subjectId) &&
                 (difficulty == null || q.difficultyLevel == difficulty) &&
                 (section == null || q.sectionType == section) &&
                 (examType == null || q.examType.equals(examType, ignoreCase = true) ||
                     q.examCategory.equals(examType, ignoreCase = true)) &&
-                (questionDate == null || q.questionDate == questionDate)
+                (questionDate == null || q.questionDate == questionDate) &&
+                (normalizedQuery.isEmpty() || matchesSearchQuery(q, normalizedQuery))
         }
         val ordered = if (randomOrder) filtered.shuffled() else filtered
         _practiceState.value = PracticeSessionState(
@@ -311,10 +324,24 @@ class AppViewModel(
             selectedSection = section,
             selectedExamType = examType,
             selectedDate = questionDate,
+            searchQuery = searchQuery,
             isRandomOrder = randomOrder,
             questions = ordered,
             currentIndex = 0,
             revealedAnswers = emptyMap()
+        )
+    }
+
+    fun updatePracticeSearchQuery(query: String) {
+        val current = _practiceState.value
+        startPractice(
+            subjectId = current.selectedSubject,
+            difficulty = current.selectedDifficulty,
+            section = current.selectedSection,
+            examType = current.selectedExamType,
+            questionDate = current.selectedDate,
+            searchQuery = query,
+            randomOrder = current.isRandomOrder
         )
     }
 
@@ -326,8 +353,20 @@ class AppViewModel(
             section = current.selectedSection,
             examType = current.selectedExamType,
             questionDate = current.selectedDate,
+            searchQuery = current.searchQuery,
             randomOrder = true
         )
+    }
+
+    private fun matchesSearchQuery(q: Question, query: String): Boolean {
+        return q.questionEn.lowercase().contains(query) ||
+            q.questionHi.lowercase().contains(query) ||
+            q.topic.lowercase().contains(query) ||
+            q.subject.lowercase().contains(query) ||
+            q.examCategory.lowercase().contains(query) ||
+            (q.examType?.lowercase()?.contains(query) == true) ||
+            (q.examName?.lowercase()?.contains(query) == true) ||
+            q.id.lowercase().contains(query)
     }
 
     fun selectPracticeOption(question: Question, optionIndex: Int) {
@@ -350,6 +389,26 @@ class AppViewModel(
     }
 
     // --- Timed Quiz & Mock Test Engine ---
+
+    fun hasQuestionsForQuiz(
+        mode: QuizMode,
+        subjectFilter: SubjectId? = null,
+        customQuestionIds: List<String>? = null
+    ): Boolean {
+        val all = _questions.value
+        val selected = when {
+            !customQuestionIds.isNullOrEmpty() -> {
+                val idSet = customQuestionIds.toSet()
+                all.filter { it.id in idSet }
+            }
+            else -> QuizEngine.selectQuestions(
+                pool = all,
+                mode = mode,
+                subjectFilter = subjectFilter
+            )
+        }
+        return selected.isNotEmpty()
+    }
 
     fun startQuiz(
         mode: QuizMode,
@@ -390,7 +449,7 @@ class AppViewModel(
 
         val negEnabled = uiState.value.preferences.negativeMarkingEnabled && mode != QuizMode.BOOKMARK_QUIZ
 
-        adMobManager.setActiveTestRunning(true)
+        val endTimeMs = clockProvider() + (durationSec * 1_000L)
         _activeQuiz.value = ActiveQuizState(
             mode = mode,
             titleEn = titleEn,
@@ -402,6 +461,7 @@ class AppViewModel(
             markedForReview = emptySet(),
             totalDurationSeconds = durationSec,
             remainingSeconds = durationSec,
+            endTimeMillis = endTimeMs,
             negativeMarkingEnabled = negEnabled,
             isFinished = false
         )
@@ -409,18 +469,38 @@ class AppViewModel(
         return true
     }
 
+    /**
+     * Reconciles active quiz remaining time against real clock after backgrounding/resume
+     * and auto-submits immediately if the exam deadline elapsed while backgrounded.
+     */
+    fun syncQuizTimerWithClock() {
+        val current = _activeQuiz.value ?: return
+        if (current.isFinished || current.endTimeMillis <= 0L) return
+        val remainingMs = current.endTimeMillis - clockProvider()
+        val remainingSec = ((remainingMs + 999L) / 1_000L).toInt().coerceAtLeast(0)
+        if (remainingSec <= 0) {
+            _activeQuiz.update { it?.copy(remainingSeconds = 0) }
+            submitActiveQuiz()
+        } else if (remainingSec != current.remainingSeconds) {
+            _activeQuiz.update { it?.copy(remainingSeconds = remainingSec) }
+        }
+    }
+
     private fun startQuizTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
             while (true) {
-                delay(1_000L)
+                delay(500L)
                 val current = _activeQuiz.value ?: break
                 if (current.isFinished) break
-                if (current.remainingSeconds <= 1) {
+                val remainingMs = current.endTimeMillis - clockProvider()
+                val remainingSec = ((remainingMs + 999L) / 1_000L).toInt().coerceAtLeast(0)
+                if (remainingSec <= 0) {
+                    _activeQuiz.update { it?.copy(remainingSeconds = 0) }
                     submitActiveQuiz()
                     break
-                } else {
-                    _activeQuiz.update { it?.copy(remainingSeconds = it.remainingSeconds - 1) }
+                } else if (remainingSec != current.remainingSeconds) {
+                    _activeQuiz.update { it?.copy(remainingSeconds = remainingSec) }
                 }
             }
         }
@@ -460,13 +540,11 @@ class AppViewModel(
 
     fun abortActiveQuiz() {
         timerJob?.cancel()
-        adMobManager.setActiveTestRunning(false)
         _activeQuiz.value = null
     }
 
     fun submitActiveQuiz(): QuizAttempt? {
         timerJob?.cancel()
-        adMobManager.setActiveTestRunning(false)
         val state = _activeQuiz.value ?: return null
         if (state.isFinished) return _lastCompletedAttempt.value
 
@@ -501,15 +579,13 @@ class AppViewModel(
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
-        adMobManager.setActiveTestRunning(false)
     }
 
     class Factory(
         private val questionRepository: QuestionRepository,
         private val studyRepository: StudyRepository,
         private val userProgressRepository: UserProgressRepository,
-        private val questionSyncManager: QuestionSyncManager,
-        private val adMobManager: AdMobManager
+        private val questionSyncManager: QuestionSyncManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -517,8 +593,7 @@ class AppViewModel(
                 questionRepository = questionRepository,
                 studyRepository = studyRepository,
                 userProgressRepository = userProgressRepository,
-                questionSyncManager = questionSyncManager,
-                adMobManager = adMobManager
+                questionSyncManager = questionSyncManager
             ) as T
         }
     }

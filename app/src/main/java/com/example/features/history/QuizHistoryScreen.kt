@@ -1,7 +1,5 @@
 package com.example.features.history
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,15 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +45,9 @@ import com.example.providers.MainUiState
 import com.example.ui.theme.CorrectGreen
 import com.example.ui.theme.MarkedAmber
 import com.example.ui.theme.WrongRed
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppPrimaryButton
 import com.example.widgets.EmptyStateView
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,18 +114,15 @@ fun QuizHistoryScreen(
                     .padding(innerPadding)
                     .testTag("quiz_history_screen"),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
             ) {
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                    AppBlockSurface(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceAround
                         ) {
                             HistoryStatColumn("${history.size}", "Attempts")
@@ -143,20 +138,17 @@ fun QuizHistoryScreen(
                         attempt.accuracyPercent >= 45 -> MarkedAmber
                         else -> WrongRed
                     }
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenAttemptReview(attempt) },
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    AppBlockSurface(
+                        accentColor = scoreColor,
+                        fillIntensity = 0.11f,
+                        onClick = { onOpenAttemptReview(attempt) }
                     ) {
                         Row(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = AppDesignTokens.IconBadgeShape,
                                 color = scoreColor.copy(alpha = 0.14f)
                             ) {
                                 Text(
@@ -204,18 +196,20 @@ fun QuizHistoryScreen(
             title = { Text("Clear Quiz History?") },
             text = { Text("This deletes saved previous attempt records from this device. Your bookmarks will remain safe.") },
             confirmButton = {
-                Button(
+                AppPrimaryButton(
+                    text = "Clear History",
                     onClick = {
                         showClearDialog = false
                         onClearHistory()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = WrongRed)
-                ) {
-                    Text("Clear History")
-                }
+                    containerColor = WrongRed
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
+                TextButton(
+                    onClick = { showClearDialog = false },
+                    shape = AppDesignTokens.ButtonShape
+                ) {
                     Text(strings.cancel)
                 }
             }

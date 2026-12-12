@@ -1,10 +1,5 @@
 package com.example.features.notes
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,56 +16,61 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.LocalPdfExporter
 import com.example.core.PdfStudyGenerator
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
 import com.example.models.StudyNote
 import com.example.models.SubjectId
 import com.example.providers.MainUiState
+import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppDesignTokens
+import com.example.widgets.AppPrimaryButton
+import com.example.widgets.AppSecondaryButton
 import com.example.widgets.EmptyStateView
+import com.example.widgets.subjectAccentColor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -109,7 +108,7 @@ fun StudyNotesScreen(
             start = 16.dp,
             end = 16.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
     ) {
         item {
             Column {
@@ -120,7 +119,7 @@ fun StudyNotesScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Topic-wise bilingual notes, rapid revision facts & local offline PDF guides",
+                    text = "Topic-wise bilingual notes, rapid revision facts & exportable offline PDF guides",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -134,7 +133,7 @@ fun StudyNotesScreen(
                     placeholder = { Text(strings.searchNotesHint) },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = AppDesignTokens.ButtonShape
                 )
             }
         }
@@ -203,95 +202,83 @@ private fun StudyNoteCard(
     onOpenDetail: () -> Unit,
     onOpenPdf: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenDetail)
-            .testTag("study_note_card_${note.id}"),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val noteAccent = subjectAccentColor(SubjectId.fromKey(note.subject))
+    AppBlockSurface(
+        accentColor = noteAccent,
+        fillIntensity = 0.11f,
+        onClick = onOpenDetail,
+        modifier = Modifier.testTag("study_note_card_${note.id}")
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = noteAccent.copy(alpha = 0.18f)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = note.examTag,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Schedule,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${note.readMinutes} min read",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = note.examTag,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = noteAccent,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = when (language) {
-                    AppLanguage.HINDI -> note.titleHi
-                    AppLanguage.ENGLISH -> note.titleEn
-                    AppLanguage.BILINGUAL -> "${note.titleHi}\n${note.titleEn}"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = if (language == AppLanguage.HINDI) note.summaryHi else note.summaryEn,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = onOpenDetail,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Read Notes")
-                }
-                OutlinedButton(
-                    onClick = onOpenPdf,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("open_pdf_btn_${note.id}"),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PictureAsPdf,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(pdfButtonLabel, maxLines = 1)
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Schedule,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "${note.readMinutes} min read",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = when (language) {
+                AppLanguage.HINDI -> note.titleHi
+                AppLanguage.ENGLISH -> note.titleEn
+                AppLanguage.BILINGUAL -> "${note.titleHi}\n${note.titleEn}"
+            },
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = if (language == AppLanguage.HINDI) note.summaryHi else note.summaryEn,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            AppPrimaryButton(
+                text = "Read Notes",
+                onClick = onOpenDetail,
+                leadingIcon = Icons.AutoMirrored.Filled.MenuBook,
+                modifier = Modifier.weight(1f)
+            )
+            AppSecondaryButton(
+                text = pdfButtonLabel,
+                onClick = onOpenPdf,
+                leadingIcon = Icons.Filled.PictureAsPdf,
+                iconTint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("open_pdf_btn_${note.id}")
+            )
         }
     }
 }
@@ -306,14 +293,58 @@ fun StudyNoteDetailScreen(
     onBack: () -> Unit
 ) {
     val strings = StringsProvider.forLanguage(language)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var isExportingPdf by remember { mutableStateOf(false) }
+
+    fun exportCurrentNotePdf() {
+        val targetNote = note ?: return
+        if (isExportingPdf) return
+        scope.launch {
+            isExportingPdf = true
+            val result = withContext(Dispatchers.IO) {
+                LocalPdfExporter.exportStudyNotePdf(context, targetNote, language)
+            }
+            isExportingPdf = false
+            if (result.success) {
+                val message = StringsProvider.pickInline(
+                    language,
+                    "वॉटरमार्क सहित PDF सेव हुआ: ${result.displayLocation}",
+                    "Watermarked PDF saved: ${result.displayLocation}"
+                )
+                val action = snackbarHostState.showSnackbar(
+                    message = message,
+                    actionLabel = StringsProvider.pickInline(language, "शेयर", "Share"),
+                    duration = SnackbarDuration.Long
+                )
+                if (action == SnackbarResult.ActionPerformed) {
+                    val shareFile = result.localFile ?: withContext(Dispatchers.IO) {
+                        PdfStudyGenerator.ensureNotePdf(context, targetNote, language)
+                    }
+                    runCatching {
+                        context.startActivity(
+                            LocalPdfExporter.createSharePdfIntent(context, shareFile, targetNote.titleEn)
+                        )
+                    }
+                }
+            } else {
+                snackbarHostState.showSnackbar(
+                    result.errorMessage ?: "Unable to export note PDF."
+                )
+            }
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = note?.let { if (language == AppLanguage.HINDI) it.titleHi else it.titleEn } ?: "Study Note",
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -323,6 +354,17 @@ fun StudyNoteDetailScreen(
                 },
                 actions = {
                     if (note != null) {
+                        IconButton(
+                            onClick = { exportCurrentNotePdf() },
+                            enabled = !isExportingPdf,
+                            modifier = Modifier.testTag("detail_top_export_pdf_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = "Export PDF locally",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         IconButton(onClick = { onOpenPdf(note.id) }) {
                             Icon(
                                 imageVector = Icons.Filled.PictureAsPdf,
@@ -355,47 +397,40 @@ fun StudyNoteDetailScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .testTag("study_note_detail_screen"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
+            val detailAccent = subjectAccentColor(SubjectId.fromKey(note.subject))
+            AppBlockSurface(
+                accentColor = detailAccent,
+                fillIntensity = 0.16f
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = note.examTag,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = StringsProvider.pick(language, note.titleHi, note.titleEn),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = StringsProvider.pick(language, note.summaryHi, note.summaryEn),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
-                    )
-                }
+                Text(
+                    text = note.examTag,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = detailAccent
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = StringsProvider.pick(language, note.titleHi, note.titleEn),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = StringsProvider.pick(language, note.summaryHi, note.summaryEn),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
-            // Bullet Points
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            // Bullet Points Block
+            AppBlockSurface(
+                accentColor = detailAccent,
+                fillIntensity = 0.08f
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "Detailed Study Points",
                         style = MaterialTheme.typography.titleMedium,
@@ -424,18 +459,12 @@ fun StudyNoteDetailScreen(
                 }
             }
 
-            // Quick Revision Facts Table
+            // Quick Revision Facts Block
             if (note.quickFacts.isNotEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                AppBlockSurface(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = strings.revisionFacts,
                             style = MaterialTheme.typography.titleMedium,
@@ -467,155 +496,43 @@ fun StudyNoteDetailScreen(
                 }
             }
 
-            // Bottom Actions: Offline PDF + Related MCQs
+            // Bottom Actions: Uniform Justified Offline PDF Preview & Export + Related MCQs
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
             ) {
-                Button(
+                AppPrimaryButton(
+                    text = strings.openPdfGuide,
                     onClick = { onOpenPdf(note.id) },
+                    leadingIcon = Icons.Filled.PictureAsPdf,
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
-                        .testTag("detail_open_pdf_btn"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(strings.openPdfGuide)
-                }
-                OutlinedButton(
-                    onClick = { onPracticeSubject(SubjectId.fromKey(note.subject)) },
+                        .testTag("detail_open_pdf_btn")
+                )
+                AppSecondaryButton(
+                    text = if (isExportingPdf) {
+                        StringsProvider.pickInline(language, "सेव हो रहा...", "Saving...")
+                    } else {
+                        StringsProvider.pickInline(language, "PDF एक्सपोर्ट", "Export PDF")
+                    },
+                    onClick = { exportCurrentNotePdf() },
+                    enabled = !isExportingPdf,
+                    leadingIcon = Icons.Filled.Download,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Filled.Quiz, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Practice MCQs")
-                }
+                        .testTag("detail_export_pdf_btn")
+                )
             }
-        }
-    }
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun LocalPdfViewerScreen(
-    note: StudyNote?,
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    var renderedPages by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var zoomScale by remember { mutableFloatStateOf(1f) }
-
-    LaunchedEffect(note?.id) {
-        if (note == null) {
-            isLoading = false
-            errorMessage = "Study note not found."
-            return@LaunchedEffect
-        }
-        isLoading = true
-        errorMessage = null
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
-                val pdfFile = PdfStudyGenerator.ensureNotePdf(context, note)
-                PdfStudyGenerator.renderAllPages(pdfFile)
-            }
-        }
-        result.onSuccess { pages ->
-            renderedPages = pages
-            isLoading = false
-        }.onFailure { err ->
-            errorMessage = err.message ?: "Unable to render offline PDF."
-            isLoading = false
-        }
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = note?.titleEn ?: "Offline PDF",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "Offline Local PDF • ${renderedPages.size} page(s) • ${(zoomScale * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("pdf_back_btn")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { zoomScale = (zoomScale - 0.15f).coerceAtLeast(0.85f) }) {
-                        Icon(Icons.Filled.Remove, contentDescription = "Zoom out")
-                    }
-                    IconButton(onClick = { zoomScale = (zoomScale + 0.15f).coerceAtMost(1.6f) }) {
-                        Icon(Icons.Filled.Add, contentDescription = "Zoom in")
-                    }
-                }
+            AppSecondaryButton(
+                text = StringsProvider.pickInline(language, "संबंधित MCQ अभ्यास करें", "Practice Related MCQs"),
+                onClick = { onPracticeSubject(SubjectId.fromKey(note.subject)) },
+                leadingIcon = Icons.Filled.Quiz,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("detail_practice_mcq_btn")
             )
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .testTag("local_pdf_viewer_screen"),
-            contentAlignment = Alignment.Center
-        ) {
-            when {
-                isLoading -> {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator()
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text("Generating & rendering offline PDF...")
-                    }
-                }
-                errorMessage != null -> {
-                    Text(errorMessage ?: "PDF error")
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        itemsIndexed(renderedPages) { index, bmp ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(zoomScale.coerceAtMost(1f)),
-                                shape = RoundedCornerShape(12.dp),
-                                shadowElevation = 4.dp,
-                                color = androidx.compose.ui.graphics.Color.White
-                            ) {
-                                Column {
-                                    Image(
-                                        bitmap = bmp.asImageBitmap(),
-                                        contentDescription = "PDF Page ${index + 1}",
-                                        contentScale = ContentScale.FillWidth,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(bmp.width.toFloat() / bmp.height.toFloat())
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

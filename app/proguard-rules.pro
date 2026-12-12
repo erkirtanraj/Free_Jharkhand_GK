@@ -1,21 +1,40 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# =====================================================================
+# R8 / ProGuard Rules for Jharkhand GK (com.freejharkhand.gk)
+# Maximizes DEX code optimization, obfuscation, and memory efficiency
+# while preserving Play Console crash deobfuscation and SDK contracts.
+# =====================================================================
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve stack trace line numbers for Google Play Console deobfuscation
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve entry points and ViewModel factory contracts under R8 full mode
+-keep public class com.example.JharkhandGkApplication { <init>(); }
+-keep public class com.example.MainActivity { <init>(); }
+-keep class * extends androidx.lifecycle.ViewModel {
+    <init>(...);
+}
+-keep class * implements androidx.lifecycle.ViewModelProvider$Factory {
+    <init>(...);
+    public *** create(...);
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Preserve domain models & enums used in JSON serialization / state
+-keep class com.example.models.** { *; }
+
+# Keep AndroidX Startup initializers loaded reflectively via AndroidManifest metadata
+-keep class * implements androidx.startup.Initializer { <init>(); }
+-keep class * extends androidx.startup.Initializer { <init>(); }
+
+# Keep Kotlin Coroutines MainDispatcherFactory service providers
+-keep class * implements kotlinx.coroutines.internal.MainDispatcherFactory { <init>(); }
+
+# Keep Google Mobile Ads SDK and UMP consent classes
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.android.ump.** { *; }
+
+# Suppress optional desktop/JVM dependency warnings from transitive libraries
+-dontwarn com.squareup.moshi.**
+-dontwarn okio.**
+-dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.android.ump.**

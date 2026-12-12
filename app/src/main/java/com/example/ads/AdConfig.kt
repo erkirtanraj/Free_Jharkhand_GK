@@ -7,23 +7,23 @@ import com.example.BuildConfig
  * from Production AdMob Unit IDs (used automatically in RELEASE APK/AAB builds).
  */
 object AdConfig {
-    const val ADMOB_APP_ID = "ca-app-pub-1497999769346566~5037716904"
+    const val ADMOB_APP_ID = "ca-app-pub-1497999769346566~3795284391"
 
     // Official Google AdMob Android Test Ad Unit IDs (active in debug builds)
-    private const val TEST_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
-    private const val TEST_BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
-    private const val TEST_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
-    private const val TEST_NATIVE_ID = "ca-app-pub-3940256099942544/2247696110"
-    private const val TEST_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
-    private const val TEST_REWARDED_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/5354046379"
+    const val TEST_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
+    const val TEST_BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
+    const val TEST_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
+    const val TEST_NATIVE_ID = "ca-app-pub-3940256099942544/2247696110"
+    const val TEST_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
+    const val TEST_REWARDED_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/5354046379"
 
     // Production AdMob Ad Unit IDs (active in release builds for com.freejharkhand.gk)
-    const val PROD_APP_OPEN_ID = "ca-app-pub-1497999769346566/6503162610"
-    const val PROD_BANNER_ID = "ca-app-pub-1497999769346566/9102899082"
-    const val PROD_INTERSTITIAL_ID = "ca-app-pub-1497999769346566/1633979317"
-    const val PROD_NATIVE_ID = "ca-app-pub-1497999769346566/1442407626"
-    const val PROD_REWARDED_ID = "ca-app-pub-1497999769346566/1098471896"
-    const val PROD_REWARDED_INTERSTITIAL_ID = "ca-app-pub-1497999769346566/6446167343"
+    const val PROD_APP_OPEN_ID = "ca-app-pub-1497999769346566/3766977192"
+    const val PROD_BANNER_ID = "ca-app-pub-1497999769346566/3500605072"
+    const val PROD_INTERSTITIAL_ID = "ca-app-pub-1497999769346566/3309033383"
+    const val PROD_NATIVE_ID = "ca-app-pub-1497999769346566/4866812586"
+    const val PROD_REWARDED_ID = "ca-app-pub-1497999769346566/3251971878"
+    const val PROD_REWARDED_INTERSTITIAL_ID = "ca-app-pub-1497999769346566/1310710956"
 
     val isUsingTestAds: Boolean = BuildConfig.DEBUG
 

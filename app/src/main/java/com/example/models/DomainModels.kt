@@ -206,10 +206,18 @@ enum class AppLanguage(val key: String) {
     }
 }
 
+data class QuestionReport(
+    val questionId: String,
+    val reason: String,
+    val note: String = "",
+    val timestampMillis: Long = System.currentTimeMillis()
+)
+
 data class UserProgressSnapshot(
     val bookmarkedQuestionIds: Set<String> = emptySet(),
     val correctQuestionIds: Set<String> = emptySet(),
     val wrongQuestionIds: Set<String> = emptySet(),
+    val reportedQuestionIds: Set<String> = emptySet(),
     val quizHistory: List<QuizAttempt> = emptyList(),
     val currentStreakDays: Int = 0,
     val longestStreakDays: Int = 0,
