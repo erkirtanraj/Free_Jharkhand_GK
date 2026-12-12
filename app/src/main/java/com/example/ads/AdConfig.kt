@@ -7,7 +7,7 @@ import com.example.BuildConfig
  * from Production AdMob Unit IDs (used automatically in RELEASE APK/AAB builds).
  */
 object AdConfig {
-    const val ADMOB_APP_ID = "ca-app-pub-1497999769346566~5037716904"
+    const val ADMOB_APP_ID = "ca-app-pub-1497999769346566~3795284391"
 
     // Official Google AdMob Android Test Ad Unit IDs (active in debug builds)
     private const val TEST_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
