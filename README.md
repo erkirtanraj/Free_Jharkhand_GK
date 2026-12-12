@@ -67,6 +67,7 @@ Production ad units (used only by release builds):
 - When a user changes privacy choices in Settings, the app re-reads UMP consent before showing cached ads.
 - Debug builds use Google's official test ad unit IDs; production IDs are selected only for release builds.
 - Ads are suppressed during active quizzes and mock tests. Navigation and exam starts are never blocked or interrupted by forced ads.
+- Banner slots reserve layout space while loading to prevent content shifts; banner/native refresh and retry intervals are at least 60 seconds.
 - Ad loading failures and offline operation do not block access to study content.
 
 ### Build and validation
