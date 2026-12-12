@@ -19,29 +19,28 @@ import org.robolectric.annotation.Config
 class AdMobManagerTest {
 
     @Test
-    fun `active test allows bottom banner while suppressing mid-test interstitial and app open popups`() {
+    fun `ad requests are denied until UMP consent is explicitly available`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = AdMobManager(context)
 
-        assertTrue(manager.canShowBanner())
-        assertTrue(manager.canShowInterstitial())
-        assertTrue(manager.canShowRewarded())
-        assertFalse(manager.status.value.isActiveTestRunning)
+        assertFalse("Consent must default to denied before UMP completes", manager.status.value.canRequestAds)
+        assertFalse(manager.canShowBanner())
+        assertFalse(manager.canShowInterstitial())
+        assertFalse(manager.canShowRewarded())
 
-        // Start timed quiz/mock test — bottom banners stay eligible while surprise full-screen popups stay paused
         manager.setActiveTestRunning(true)
         assertTrue(manager.status.value.isActiveTestRunning)
-        assertTrue(manager.canShowBanner())
+        assertFalse(manager.canShowBanner())
         assertFalse(manager.canShowInterstitial())
         assertFalse(manager.canShowRewarded())
         assertFalse(manager.frequencyManager.canShowAppOpen())
 
-        // End active test — full-screen ad eligibility restored
         manager.setActiveTestRunning(false)
         assertFalse(manager.status.value.isActiveTestRunning)
-        assertTrue(manager.canShowBanner())
-        assertTrue(manager.canShowInterstitial())
-        assertTrue(manager.canShowRewarded())
+        // Ending a test must not bypass the independent UMP consent gate.
+        assertFalse(manager.canShowBanner())
+        assertFalse(manager.canShowInterstitial())
+        assertFalse(manager.canShowRewarded())
     }
 
     @Test
