@@ -8,9 +8,10 @@ Built natively in **Kotlin + Jetpack Compose + Material Design 3** with local JS
 
 ## Core Features
 
-1. **100% Offline Local Question Bank (118 Verified Bilingual MCQs)**
-   - Modular JSON files in `app/src/main/assets/questions/`:
-     - `history.json`, `geography.json`, `polity.json`, `economy.json`, `culture.json`, `districts.json`, `current_affairs.json`, `pyq.json`
+1. **Offline-first Question Bank (2,399 Active Bilingual MCQs)**
+   - Primary bank: `app/src/main/assets/question_bank/`
+   - 2,360 Jharkhand GK questions from `Jharkhand_GK_Offline.csv`, plus 18 History PYQs, 10 Daily Questions, and 11 Exam Type questions from the four JSON sheets.
+   - Legacy subject-wise JSON files remain under `app/src/main/assets/questions/` as a fallback.
    - Every question contains Hindi & English text, 4 bilingual options, detailed explanations in both languages, subject, topic, difficulty, and exam category.
 
 2. **Timed Quiz & Mock Test Engine**
