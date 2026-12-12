@@ -79,7 +79,6 @@ fun AdaptiveBannerAdSlot(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var isLoaded by remember { mutableStateOf(false) }
-    var failedCount by remember { mutableStateOf(0) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -96,33 +95,11 @@ fun AdaptiveBannerAdSlot(
                 adWidthDp = availableWidthDp,
                 onAdLoaded = {
                     isLoaded = true
-                    failedCount = 0
                 },
                 onAdFailed = {
-                    failedCount += 1
+                    // Retry only through the foreground 60-second refresh loop below.
                 }
             )
-        }
-
-        val createdWhileSdkInitialized = remember(adView) {
-            managerStatus?.sdkInitialized == true
-        }
-
-        // Retry a failed load no sooner than the recommended 60-second interval; also load once when SDK initialization completes.
-        LaunchedEffect(adView, failedCount, managerStatus?.sdkInitialized) {
-            if (adView == null || isLoaded) return@LaunchedEffect
-            val manager = adMobManager ?: AdMobManager(context.applicationContext)
-            when {
-                failedCount > 0 -> {
-                    delay(AdConfig.AD_RELOAD_INTERVAL_MS)
-                    if (!isLoaded) {
-                        manager.reloadBannerAdView(adView)
-                    }
-                }
-                !createdWhileSdkInitialized && managerStatus?.sdkInitialized == true -> {
-                    manager.reloadBannerAdView(adView)
-                }
-            }
         }
 
         // Periodic 60-second refresh loop while foregrounded & resumed
