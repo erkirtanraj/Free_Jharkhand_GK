@@ -51,7 +51,7 @@ data class AdStatusState(
     val rewardedInterstitialReady: Boolean = false,
     val appOpenReady: Boolean = false,
     val nativeAd: NativeAd? = null,
-    val lastStatusNote: String = "Test Ads Ready (Offline Safe)"
+    val lastStatusNote: String = "Awaiting UMP consent check"
 )
 
 /**
@@ -59,18 +59,19 @@ data class AdStatusState(
  * and policy-compliant display across all supported ad formats:
  *
  * 1. Adaptive Banner (created & policy-checked via [createAndLoadBannerAdView], rendered via [AdaptiveBannerAdSlot])
- * 2. Interstitial (shown only at natural transitions such as Quiz Result, subject to frequency caps)
- * 3. Rewarded (strictly user-initiated opt-in bonus unlocks, never during active tests)
- * 4. Rewarded Interstitial (fallback for user-initiated rewarded flows when standard rewarded ad is warming up)
- * 5. Native Advanced (clearly badged Sponsored card separated from educational content)
+ * 2. Interstitial (shown only at natural transitions such as Quiz Result, subject to UMP consent & frequency caps)
+ * 3. Rewarded (strictly user-initiated opt-in bonus unlocks with verified reward callback only)
+ * 4. Rewarded Interstitial (explicitly disclosed, skippable opt-in bonus sprint with verified reward callback only)
+ * 5. Native Advanced (clearly badged Sponsored card with MediaView & AdChoicesView, separated from educational content)
  * 6. App Open (4-hour freshness & cooldown enforcement, never during cold splash or active tests)
  *
  * AdMob & Google Play Policy Safeguards:
+ * - Default `canRequestAds` is strictly `false` (fail-closed) until Google UMP explicitly allows ads.
+ * - No timeout-based consent bypass and `UNKNOWN` consent status is never treated as consent-not-required.
+ * - On consent update failure, relies strictly on cached UMP `consentInfo.canRequestAds()` (fails closed if false).
  * - Uses official Google Test Ad Unit IDs in debug builds and production IDs in release builds.
- * - Enforces UMP consent before requesting personalized ads with graceful offline fallback.
  * - Never displays any ad format while an active quiz or mock test is running.
- * - Prevents overlapping full-screen ads and validates Activity lifecycle before calling `show()`.
- * - Guards against duplicate concurrent ad requests and handles load/network failures silently.
+ * - Prevents duplicate UMP consent requests, duplicate Mobile Ads SDK initialization, and overlapping full-screen ads.
  */
 class AdMobManager(
     private val appContext: Context,
@@ -78,6 +79,7 @@ class AdMobManager(
     private val timeProvider: () -> Long = { System.currentTimeMillis() }
 ) {
 
+    private val isRequestingConsent = AtomicBoolean(false)
     private val isMobileAdsInitialized = AtomicBoolean(false)
     private val isLoadingInterstitial = AtomicBoolean(false)
     private val isLoadingRewarded = AtomicBoolean(false)
@@ -98,10 +100,13 @@ class AdMobManager(
     val status: StateFlow<AdStatusState> = _status.asStateFlow()
 
     /**
-     * Runs Google UMP consent check (GDPR/CCPA where required) and initializes Mobile Ads SDK.
-     * Falls back gracefully on offline devices so app startup is never blocked.
+     * Runs Google UMP consent check (GDPR/CCPA where required) and initializes Mobile Ads SDK
+     * strictly when UMP reports `consentInfo.canRequestAds() == true`.
+     * Fails closed when consent status cannot be established and deduplicates concurrent requests.
      */
     fun gatherConsentAndInitialize(activity: Activity) {
+        if (!isActivityUsable(activity)) return
+        if (!tryBeginConsentRequest()) return
         runCatching {
             val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
             val params = ConsentRequestParameters.Builder()
@@ -113,74 +118,152 @@ class AdMobManager(
                 params,
                 {
                     UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
+                        finishConsentRequest()
                         if (formError != null) {
                             Log.w(TAG, "UMP form note: ${formError.message}")
                         }
                         val privacyRequired =
                             consentInfo.privacyOptionsRequirementStatus ==
                                 ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
-                        // UNKNOWN is not proof that consent is unnecessary. Keep the default-deny
-                        // behavior unless UMP explicitly permits requests.
-                        val consentNotRequired =
-                            consentInfo.consentStatus == ConsentInformation.ConsentStatus.NOT_REQUIRED
-                        val canRequest = consentInfo.canRequestAds() || (formError != null && consentNotRequired)
-                        _status.update {
-                            it.copy(
-                                canRequestAds = canRequest,
-                                privacyOptionsRequired = privacyRequired
-                            )
-                        }
-                        if (canRequest) {
-                            initializeMobileAdsSdk()
-                        }
+                        applyConsentState(
+                            canRequestAds = consentInfo.canRequestAds(),
+                            privacyOptionsRequired = privacyRequired,
+                            statusNote = if (consentInfo.canRequestAds()) {
+                                "UMP consent verified"
+                            } else {
+                                "Ads paused until consent is established"
+                            }
+                        )
                     }
                 },
                 { requestError ->
-                    // A failed consent refresh may still have a previously valid UMP decision.
-                    // Never assume permission merely because the device is offline.
-                    Log.w(TAG, "UMP consent update skipped: ${requestError.message}")
-                    val canRequest = consentInfo.canRequestAds()
-                    _status.update { it.copy(canRequestAds = canRequest) }
-                    if (canRequest) initializeMobileAdsSdk()
+                    finishConsentRequest()
+                    Log.w(TAG, "UMP consent update failed: ${requestError.message}")
+                    val privacyRequired =
+                        consentInfo.privacyOptionsRequirementStatus ==
+                            ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+                    handleConsentUpdateFailure(
+                        cachedCanRequestAds = consentInfo.canRequestAds(),
+                        privacyOptionsRequired = privacyRequired,
+                        errorMessage = requestError.message
+                    )
                 }
             )
 
-            if (consentInfo.canRequestAds() ||
-                consentInfo.consentStatus == ConsentInformation.ConsentStatus.NOT_REQUIRED
-            ) {
-                _status.update { it.copy(canRequestAds = true) }
-                initializeMobileAdsSdk()
+            // If a valid cached UMP consent state already permits ads, initialize immediately without waiting.
+            if (consentInfo.canRequestAds()) {
+                val privacyRequired =
+                    consentInfo.privacyOptionsRequirementStatus ==
+                        ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+                applyConsentState(
+                    canRequestAds = true,
+                    privacyOptionsRequired = privacyRequired,
+                    statusNote = "Cached UMP consent verified"
+                )
             }
         }.onFailure {
-            // Fail closed if the consent SDK cannot be queried or initialized.
-            Log.w(TAG, "Consent flow unavailable; ads remain disabled: ${it.message}")
-            _status.update { it.copy(canRequestAds = false) }
+            finishConsentRequest()
+            Log.w(TAG, "UMP consent flow failed closed: ${it.message}")
+            handleConsentFlowException(it.message)
+        }
+    }
+
+    internal fun tryBeginConsentRequest(): Boolean = isRequestingConsent.compareAndSet(false, true)
+
+    internal fun finishConsentRequest() {
+        isRequestingConsent.set(false)
+    }
+
+    internal fun isConsentRequestInFlight(): Boolean = isRequestingConsent.get()
+
+    /**
+     * Applies a verified UMP consent result. Never treats UNKNOWN status as allowed;
+     * initializes Mobile Ads SDK strictly when [canRequestAds] is true.
+     */
+    internal fun applyConsentState(
+        canRequestAds: Boolean,
+        privacyOptionsRequired: Boolean = _status.value.privacyOptionsRequired,
+        statusNote: String = if (canRequestAds) "UMP consent verified" else "Ads paused — consent required"
+    ) {
+        _status.update {
+            it.copy(
+                canRequestAds = canRequestAds,
+                privacyOptionsRequired = privacyOptionsRequired,
+                lastStatusNote = statusNote
+            )
+        }
+        if (canRequestAds) {
+            initializeMobileAdsSdk()
+        }
+    }
+
+    /**
+     * Handles UMP consent-info update failure by relying strictly on cached UMP permission state.
+     * Fails closed when cached permission is false.
+     */
+    internal fun handleConsentUpdateFailure(
+        cachedCanRequestAds: Boolean,
+        privacyOptionsRequired: Boolean = false,
+        errorMessage: String? = null
+    ) {
+        val note = if (cachedCanRequestAds) {
+            "Using cached UMP consent (offline)"
+        } else {
+            "Ads paused — consent unavailable${errorMessage?.let { " ($it)" }.orEmpty()}"
+        }
+        applyConsentState(
+            canRequestAds = cachedCanRequestAds,
+            privacyOptionsRequired = privacyOptionsRequired,
+            statusNote = note
+        )
+    }
+
+    /**
+     * Fails closed if the UMP SDK throws an unexpected exception during initialization.
+     */
+    internal fun handleConsentFlowException(errorMessage: String? = null) {
+        _status.update {
+            it.copy(
+                canRequestAds = false,
+                lastStatusNote = "Ads paused — consent check failed${errorMessage?.let { " ($it)" }.orEmpty()}"
+            )
         }
     }
 
     fun showPrivacyOptionsForm(activity: Activity, onComplete: (String) -> Unit) {
         if (!isActivityUsable(activity)) {
-            onComplete("Privacy preferences saved locally.")
+            onComplete("Privacy options unavailable right now.")
             return
         }
         runCatching {
+            val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
             UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
+                val canRequest = consentInfo.canRequestAds()
+                val privacyRequired =
+                    consentInfo.privacyOptionsRequirementStatus ==
+                        ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+                applyConsentState(
+                    canRequestAds = canRequest,
+                    privacyOptionsRequired = privacyRequired
+                )
                 if (formError != null) {
-                    onComplete("Privacy preferences saved locally (offline mode).")
+                    onComplete("Privacy preferences could not be updated while offline.")
                 } else {
                     onComplete("Ad privacy preferences updated.")
                 }
             }
         }.onFailure {
-            onComplete("Ad privacy preferences are managed locally while offline.")
+            onComplete("Ad privacy preferences require an active connection.")
         }
     }
 
     /**
-     * Initializes Google Mobile Ads SDK once with educational-safe content rating
-     * and preloads full-screen / native ad formats in the background.
+     * Initializes Google Mobile Ads SDK at most once with educational-safe content rating
+     * and staggers background preloads to avoid concurrent cold-start WebView cache contention.
+     * Strictly gated behind UMP `canRequestAds == true`.
      */
     fun initializeMobileAdsSdk() {
+        if (!_status.value.canRequestAds) return
         if (!isMobileAdsInitialized.compareAndSet(false, true)) return
         runCatching {
             val requestConfig = RequestConfiguration.Builder()
@@ -190,6 +273,7 @@ class AdMobManager(
 
             MobileAds.initialize(appContext) {
                 reloadScope.launch {
+                    if (!_status.value.canRequestAds) return@launch
                     _status.update {
                         it.copy(
                             sdkInitialized = true,
@@ -200,11 +284,22 @@ class AdMobManager(
                             }
                         )
                     }
-                    preloadInterstitial()
-                    preloadRewarded()
-                    preloadRewardedInterstitial()
-                    preloadAppOpen()
+                    // Stagger initial ad loads slightly to avoid concurrent WebView cache creation storms
+                    delay(200L)
+                    if (!_status.value.canRequestAds) return@launch
                     preloadNativeAd()
+                    delay(200L)
+                    if (!_status.value.canRequestAds) return@launch
+                    preloadInterstitial()
+                    delay(200L)
+                    if (!_status.value.canRequestAds) return@launch
+                    preloadRewarded()
+                    delay(200L)
+                    if (!_status.value.canRequestAds) return@launch
+                    preloadRewardedInterstitial()
+                    delay(200L)
+                    if (!_status.value.canRequestAds) return@launch
+                    preloadAppOpen()
                 }
             }
         }.onFailure {
@@ -228,7 +323,7 @@ class AdMobManager(
         _status.update { it.copy(isActiveTestRunning = running) }
     }
 
-    /** Policy gate for Adaptive Banner display across all screens. */
+    /** Policy gate for Adaptive Banner display across non-quiz screens. */
     fun canShowBanner(): Boolean =
         _status.value.canRequestAds && frequencyManager.canShowBanner()
 
@@ -243,6 +338,12 @@ class AdMobManager(
         _status.value.canRequestAds &&
             !_status.value.isShowingFullScreenAd &&
             frequencyManager.canShowRewarded()
+
+    /** Policy gate for App Open display. */
+    fun canShowAppOpen(): Boolean =
+        _status.value.canRequestAds &&
+            !_status.value.isShowingFullScreenAd &&
+            frequencyManager.canShowAppOpen()
 
     // --- 1. Adaptive Banner Ads ---
 
@@ -420,6 +521,7 @@ class AdMobManager(
 
             override fun onAdDismissedFullScreenContent() {
                 interstitialAd = null
+                frequencyManager.recordFullScreenAdDismissed()
                 _status.update {
                     it.copy(
                         interstitialReady = false,
@@ -497,8 +599,8 @@ class AdMobManager(
 
     /**
      * Shows a user-initiated Rewarded Ad (never during active quizzes or overlapping full-screen ads).
-     * If offline or ad is unavailable, gracefully falls back via [onOfflineFallback] so the user
-     * never encounters a dead end.
+     * Grants reward strictly once per verified AdMob reward callback; never falls back to another
+     * ad format without user disclosure.
      */
     fun showRewardedAd(
         activity: Activity?,
@@ -507,7 +609,7 @@ class AdMobManager(
         onDismissed: () -> Unit = {}
     ) {
         if (!canShowRewarded() || !isActivityUsable(activity)) {
-            if (!frequencyManager.isActiveTestRunning) {
+            if (_status.value.canRequestAds && !frequencyManager.isActiveTestRunning) {
                 preloadRewarded()
             }
             onOfflineFallback()
@@ -517,16 +619,12 @@ class AdMobManager(
         val ad = rewardedAd
         if (ad == null) {
             preloadRewarded()
-            if (rewardedInterstitialAd != null) {
-                showRewardedInterstitialAd(activity, onRewardEarned, onOfflineFallback, onDismissed)
-            } else {
-                preloadRewardedInterstitial()
-                onOfflineFallback()
-            }
+            onOfflineFallback()
             return
         }
 
         val safeActivity = activity!!
+        val rewardClaimed = AtomicBoolean(false)
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
                 _status.update { it.copy(isShowingFullScreenAd = true) }
@@ -534,6 +632,7 @@ class AdMobManager(
 
             override fun onAdDismissedFullScreenContent() {
                 rewardedAd = null
+                frequencyManager.recordFullScreenAdDismissed()
                 _status.update {
                     it.copy(
                         rewardedReady = false,
@@ -559,7 +658,7 @@ class AdMobManager(
         }
         runCatching {
             ad.show(safeActivity) {
-                onRewardEarned()
+                deliverRewardOnce(rewardClaimed, onRewardEarned)
             }
         }.onFailure {
             rewardedAd = null
@@ -606,6 +705,10 @@ class AdMobManager(
         }
     }
 
+    /**
+     * Shows a user-confirmed Rewarded Interstitial Ad after an explicit introductory reward dialog
+     * with a Skip/Cancel option. Never used as an ordinary compulsory interstitial.
+     */
     fun showRewardedInterstitialAd(
         activity: Activity?,
         onRewardEarned: () -> Unit,
@@ -613,7 +716,7 @@ class AdMobManager(
         onDismissed: () -> Unit = {}
     ) {
         if (!canShowRewarded() || !isActivityUsable(activity)) {
-            if (!frequencyManager.isActiveTestRunning) {
+            if (_status.value.canRequestAds && !frequencyManager.isActiveTestRunning) {
                 preloadRewardedInterstitial()
             }
             onOfflineFallback()
@@ -626,6 +729,7 @@ class AdMobManager(
             return
         }
         val safeActivity = activity!!
+        val rewardClaimed = AtomicBoolean(false)
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
                 _status.update { it.copy(isShowingFullScreenAd = true) }
@@ -633,6 +737,7 @@ class AdMobManager(
 
             override fun onAdDismissedFullScreenContent() {
                 rewardedInterstitialAd = null
+                frequencyManager.recordFullScreenAdDismissed()
                 _status.update {
                     it.copy(
                         rewardedInterstitialReady = false,
@@ -658,7 +763,7 @@ class AdMobManager(
         }
         runCatching {
             ad.show(safeActivity) {
-                onRewardEarned()
+                deliverRewardOnce(rewardClaimed, onRewardEarned)
             }
         }.onFailure {
             rewardedInterstitialAd = null
@@ -669,176 +774,11 @@ class AdMobManager(
         }
     }
 
-    /**
-     * Shows a preloaded Rewarded Interstitial ad (or falls back to a preloaded Rewarded ad)
-     * before starting a test or navigating to the next page.
-     *
-     * Guarantees [onProceed] runs exactly once on dismissal, failure, or offline/unloaded state
-     * so buttons and navigation never stall.
-     */
-    fun showRewardedOrRewardedInterstitialThenProceed(
-        activity: Activity?,
-        onProceed: () -> Unit
-    ) {
-        val proceeded = AtomicBoolean(false)
-        fun safeProceed() {
-            if (proceeded.compareAndSet(false, true)) {
-                onProceed()
-            }
-        }
-
-        if (!isActivityUsable(activity) || !_status.value.canRequestAds || _status.value.isShowingFullScreenAd) {
-            preloadRewardedInterstitial()
-            preloadRewarded()
-            safeProceed()
-            return
-        }
-
-        val safeActivity = activity!!
-        val rInterstitial = rewardedInterstitialAd
-        if (rInterstitial != null) {
-            rInterstitial.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdShowedFullScreenContent() {
-                    _status.update { it.copy(isShowingFullScreenAd = true) }
-                }
-
-                override fun onAdDismissedFullScreenContent() {
-                    rewardedInterstitialAd = null
-                    _status.update {
-                        it.copy(
-                            rewardedInterstitialReady = false,
-                            isShowingFullScreenAd = false
-                        )
-                    }
-                    preloadRewardedInterstitial()
-                    safeProceed()
-                }
-
-                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    Log.w(TAG, "Rewarded Interstitial transition failed: ${adError.message}")
-                    rewardedInterstitialAd = null
-                    _status.update {
-                        it.copy(
-                            rewardedInterstitialReady = false,
-                            isShowingFullScreenAd = false
-                        )
-                    }
-                    preloadRewardedInterstitial()
-                    safeProceed()
-                }
-            }
-            runCatching {
-                rInterstitial.show(safeActivity) { /* reward acknowledged; proceed on dismiss */ }
-            }.onFailure {
-                rewardedInterstitialAd = null
-                _status.update {
-                    it.copy(rewardedInterstitialReady = false, isShowingFullScreenAd = false)
-                }
-                preloadRewardedInterstitial()
-                safeProceed()
-            }
-            return
-        }
-
-        val rewarded = rewardedAd
-        if (rewarded != null) {
-            rewarded.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdShowedFullScreenContent() {
-                    _status.update { it.copy(isShowingFullScreenAd = true) }
-                }
-
-                override fun onAdDismissedFullScreenContent() {
-                    rewardedAd = null
-                    _status.update {
-                        it.copy(
-                            rewardedReady = false,
-                            isShowingFullScreenAd = false
-                        )
-                    }
-                    preloadRewarded()
-                    preloadRewardedInterstitial()
-                    safeProceed()
-                }
-
-                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    Log.w(TAG, "Rewarded transition failed: ${adError.message}")
-                    rewardedAd = null
-                    _status.update {
-                        it.copy(
-                            rewardedReady = false,
-                            isShowingFullScreenAd = false
-                        )
-                    }
-                    preloadRewarded()
-                    preloadRewardedInterstitial()
-                    safeProceed()
-                }
-            }
-            runCatching {
-                rewarded.show(safeActivity) { /* reward acknowledged; proceed on dismiss */ }
-            }.onFailure {
-                rewardedAd = null
-                _status.update {
-                    it.copy(rewardedReady = false, isShowingFullScreenAd = false)
-                }
-                preloadRewarded()
-                safeProceed()
-            }
-            return
-        }
-
-        val interstitial = interstitialAd
-        if (interstitial != null) {
-            interstitial.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdShowedFullScreenContent() {
-                    _status.update { it.copy(isShowingFullScreenAd = true) }
-                }
-
-                override fun onAdDismissedFullScreenContent() {
-                    interstitialAd = null
-                    _status.update {
-                        it.copy(
-                            interstitialReady = false,
-                            isShowingFullScreenAd = false
-                        )
-                    }
-                    preloadInterstitial()
-                    preloadRewardedInterstitial()
-                    preloadRewarded()
-                    safeProceed()
-                }
-
-                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    Log.w(TAG, "Interstitial transition fallback failed: ${adError.message}")
-                    interstitialAd = null
-                    _status.update {
-                        it.copy(
-                            interstitialReady = false,
-                            isShowingFullScreenAd = false
-                        )
-                    }
-                    preloadInterstitial()
-                    safeProceed()
-                }
-            }
-            runCatching {
-                interstitial.show(safeActivity)
-            }.onFailure {
-                interstitialAd = null
-                _status.update {
-                    it.copy(interstitialReady = false, isShowingFullScreenAd = false)
-                }
-                preloadInterstitial()
-                safeProceed()
-            }
-            return
-        }
-
-        // No full-screen format is loaded yet (offline or still warming up) — preload & proceed immediately
-        preloadRewardedInterstitial()
-        preloadRewarded()
-        preloadInterstitial()
-        safeProceed()
+    /** Guarantees a verified ad reward callback can never deliver duplicate rewards for one impression. */
+    internal fun deliverRewardOnce(claimedFlag: AtomicBoolean, onRewardEarned: () -> Unit): Boolean {
+        if (!claimedFlag.compareAndSet(false, true)) return false
+        onRewardEarned()
+        return true
     }
 
     // --- 4. App Open Ads (4-hour freshness + cooldown) ---
@@ -877,8 +817,7 @@ class AdMobManager(
     }
 
     fun maybeShowAppOpen(activity: Activity) {
-        if (!isActivityUsable(activity)) return
-        if (_status.value.isShowingFullScreenAd || !frequencyManager.canShowAppOpen()) return
+        if (!isActivityUsable(activity) || !canShowAppOpen()) return
 
         val ad = appOpenAd
         if (ad == null || !frequencyManager.isAppOpenAdFresh(appOpenLoadedAtMs)) {
@@ -897,6 +836,7 @@ class AdMobManager(
             override fun onAdDismissedFullScreenContent() {
                 appOpenAd = null
                 appOpenLoadedAtMs = 0L
+                frequencyManager.recordFullScreenAdDismissed()
                 _status.update {
                     it.copy(
                         appOpenReady = false,
