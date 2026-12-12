@@ -40,17 +40,41 @@ Built natively in **Kotlin + Jetpack Compose + Material Design 3** with local JS
 
 ---
 
-## Switching from Test Ads to Production Ads (Play Store Release)
+## AdMob configuration
 
-1. Open `app/src/main/res/values/strings.xml` and replace `admob_app_id` with your live AdMob App ID (`ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY`).
-2. Open `app/src/main/java/com/example/ads/AdConfig.kt` and replace the 5 `PROD_*_ID` constants with your AdMob Console Ad Unit IDs (`BuildConfig.DEBUG` automatically continues using Google's official test IDs in debug builds).
-3. Configure UMP GDPR / privacy messaging in your AdMob Console under **Privacy & messaging**.
-4. Build a signed release APK/AAB:
-   ```bash
-   gradle :app:bundleRelease
-   gradle :app:assembleRelease
-   ```
-5. Run local JVM & Robolectric test suite:
-   ```bash
-   gradle :app:testDebugUnitTest
-   ```
+The Jharkhand GK production AdMob App ID is already configured in both the Android manifest resource and `AdConfig`:
+
+`ca-app-pub-1497999769346566~3795284391`
+
+Production ad units (used only by release builds):
+
+| Format | Production ad unit ID | Placement |
+|---|---|---|
+| App open | `ca-app-pub-1497999769346566/3766977192` | When returning to the foreground, never on cold launch; four-hour cooldown and freshness checks |
+| Adaptive banner | `ca-app-pub-1497999769346566/3500605072` | Reserved banner slot in content screens, separated from navigation and quiz controls |
+| Interstitial | `ca-app-pub-1497999769346566/3309033383` | Natural transition after quiz completion only; frequency capped |
+| Native advanced | `ca-app-pub-1497999769346566/4866812586` | Clearly labeled Sponsored card, separate from question content |
+| Rewarded | `ca-app-pub-1497999769346566/3251971878` | Optional user-initiated revision blueprint unlock |
+| Rewarded interstitial | `ca-app-pub-1497999769346566/1310710956` | Used only in the explicit optional reward flow; user can continue without an ad |
+
+### SDK and consent
+
+- Google Mobile Ads Android SDK (legacy) `25.5.0` is declared in `gradle/libs.versions.toml`.
+- Google UMP SDK is used for consent collection and the privacy-options form.
+- The app fails closed: ad requests stay disabled until UMP confirms that requests are permitted.
+- When a user changes privacy choices in Settings, the app re-reads UMP consent before showing cached ads.
+- Debug builds use Google's official test ad unit IDs; production IDs are selected only for release builds.
+- Ads are suppressed during active quizzes and mock tests. Navigation and exam starts are never blocked or interrupted by forced ads.
+- Ad loading failures and offline operation do not block access to study content.
+
+### Build and validation
+
+Run from the repository root:
+
+```bash
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:bundleRelease
+```
+
+Before publishing, verify the live app in AdMob test mode / Ad Inspector, complete the UMP Privacy & messaging configuration for the regions where consent is required, confirm app-ads.txt and Play Console declarations where applicable, and review the current [AdMob policies](https://support.google.com/admob/answer/6128543). Do not click live ads during testing.
