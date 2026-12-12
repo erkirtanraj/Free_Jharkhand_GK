@@ -15,6 +15,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +59,7 @@ val LocalAdMobManager = staticCompositionLocalOf<AdMobManager?> { null }
  *   never exceeds the container width (preventing GMA "Not enough space to show ad" drops).
  * - Attaches the [com.google.android.gms.ads.AdView] to the Android View hierarchy immediately
  *   so GMA WebView creatives render reliably while keeping zero visible chrome before load.
- * - Reloads every 30 seconds while resumed, with fast retry if an initial request fails.
+ * - Refreshes no more often than every 60 seconds while resumed.
  * - Properly pauses, resumes, and destroys the underlying [com.google.android.gms.ads.AdView].
  */
 @Composable
@@ -78,7 +79,6 @@ fun AdaptiveBannerAdSlot(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var isLoaded by remember { mutableStateOf(false) }
-    var failedCount by remember { mutableStateOf(0) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -95,36 +95,14 @@ fun AdaptiveBannerAdSlot(
                 adWidthDp = availableWidthDp,
                 onAdLoaded = {
                     isLoaded = true
-                    failedCount = 0
                 },
                 onAdFailed = {
-                    failedCount += 1
+                    // Retry only through the foreground 60-second refresh loop below.
                 }
             )
         }
 
-        val createdWhileSdkInitialized = remember(adView) {
-            managerStatus?.sdkInitialized == true
-        }
-
-        // Fast retry (8s) on load failure, or trigger load once if SDK finishes initializing after AdView creation
-        LaunchedEffect(adView, failedCount, managerStatus?.sdkInitialized) {
-            if (adView == null || isLoaded) return@LaunchedEffect
-            val manager = adMobManager ?: AdMobManager(context.applicationContext)
-            when {
-                failedCount > 0 -> {
-                    delay(8_000L)
-                    if (!isLoaded) {
-                        manager.reloadBannerAdView(adView)
-                    }
-                }
-                !createdWhileSdkInitialized && managerStatus?.sdkInitialized == true -> {
-                    manager.reloadBannerAdView(adView)
-                }
-            }
-        }
-
-        // Periodic 30-second refresh loop while foregrounded & resumed
+        // Periodic 60-second refresh loop while foregrounded & resumed
         LaunchedEffect(adView, lifecycleOwner, adMobManager) {
             if (adView == null) return@LaunchedEffect
             val manager = adMobManager ?: AdMobManager(context.applicationContext)
@@ -157,6 +135,8 @@ fun AdaptiveBannerAdSlot(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
+                // Reserve a stable ad slot while loading to prevent content from shifting.
+                .heightIn(min = 100.dp)
                 .padding(vertical = if (isLoaded) 8.dp else 0.dp)
                 .testTag("adaptive_banner_ad_slot"),
             shape = AppDesignTokens.BlockShape,
@@ -244,7 +224,7 @@ fun NativeAdCardSlot(
     adMobManager: AdMobManager? = LocalAdMobManager.current
 ) {
     val managerStatus = adMobManager?.status?.collectAsStateWithLifecycle()?.value
-    if (nativeAd == null || managerStatus?.isActiveTestRunning == true) return
+    if (nativeAd == null || managerStatus?.canRequestAds != true || managerStatus?.isActiveTestRunning == true) return
 
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val borderColor = MaterialTheme.colorScheme.outlineVariant

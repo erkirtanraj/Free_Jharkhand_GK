@@ -7,7 +7,7 @@ import com.example.BuildConfig
  * from Production AdMob Unit IDs (used automatically in RELEASE APK/AAB builds).
  */
 object AdConfig {
-    const val ADMOB_APP_ID = "ca-app-pub-1497999769346566~5037716904"
+    const val ADMOB_APP_ID = "ca-app-pub-1497999769346566~3795284391"
 
     // Official Google AdMob Android Test Ad Unit IDs (active in debug builds)
     private const val TEST_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
@@ -25,7 +25,7 @@ object AdConfig {
     const val PROD_REWARDED_ID = "ca-app-pub-1497999769346566/3251971878"
     const val PROD_REWARDED_INTERSTITIAL_ID = "ca-app-pub-1497999769346566/1310710956"
 
-    const val AD_RELOAD_INTERVAL_MS = 30_000L // Reload ads every 30 seconds while visible
+    const val AD_RELOAD_INTERVAL_MS = 60_000L // Keep refreshes at Google's recommended 60-second minimum
 
     val isUsingTestAds: Boolean = BuildConfig.DEBUG
 

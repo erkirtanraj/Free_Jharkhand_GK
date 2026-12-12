@@ -122,7 +122,7 @@ class AdMobManagerTest {
         assertTrue(AdConfig.interstitialAdUnitId.startsWith("ca-app-pub-3940256099942544/"))
         assertTrue(AdConfig.rewardedAdUnitId.startsWith("ca-app-pub-3940256099942544/"))
 
-        assertEquals("ca-app-pub-1497999769346566~5037716904", AdConfig.ADMOB_APP_ID)
+        assertEquals("ca-app-pub-1497999769346566~3795284391", AdConfig.ADMOB_APP_ID)
         assertEquals("ca-app-pub-1497999769346566/3766977192", AdConfig.PROD_APP_OPEN_ID)
         assertEquals("ca-app-pub-1497999769346566/3500605072", AdConfig.PROD_BANNER_ID)
         assertEquals("ca-app-pub-1497999769346566/3309033383", AdConfig.PROD_INTERSTITIAL_ID)
@@ -133,7 +133,7 @@ class AdMobManagerTest {
 
     @Test
     fun `auto reload uses 30 second interval and handles foreground background transitions safely`() {
-        assertEquals(30_000L, AdConfig.AD_RELOAD_INTERVAL_MS)
+        assertEquals(60_000L, AdConfig.AD_RELOAD_INTERVAL_MS)
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = AdMobManager(context)

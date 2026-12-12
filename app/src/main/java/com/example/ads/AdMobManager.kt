@@ -9,6 +9,7 @@ import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.AgeRestrictedTreatment
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
@@ -104,9 +105,7 @@ class AdMobManager(
     fun gatherConsentAndInitialize(activity: Activity) {
         runCatching {
             val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
-            val params = ConsentRequestParameters.Builder()
-                .setTagForUnderAgeOfConsent(false)
-                .build()
+            val params = ConsentRequestParameters.Builder().build()
 
             consentInfo.requestConsentInfoUpdate(
                 activity,
@@ -165,8 +164,21 @@ class AdMobManager(
         }
         runCatching {
             UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
+                // Re-read UMP state because users can withdraw consent from Settings.
+                val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
+                val canRequest = consentInfo.canRequestAds()
+                val privacyRequired =
+                    consentInfo.privacyOptionsRequirementStatus ==
+                        ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+                _status.update {
+                    it.copy(
+                        canRequestAds = canRequest,
+                        privacyOptionsRequired = privacyRequired
+                    )
+                }
+                if (canRequest) reloadAllAds()
                 if (formError != null) {
-                    onComplete("Privacy preferences saved locally (offline mode).")
+                    onComplete("Ad privacy preferences could not be refreshed. Ads remain subject to UMP consent.")
                 } else {
                     onComplete("Ad privacy preferences updated.")
                 }
@@ -185,6 +197,8 @@ class AdMobManager(
         runCatching {
             val requestConfig = RequestConfiguration.Builder()
                 .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_T)
+                // Do not assert an age category without reliable age information.
+                .setAgeRestrictedTreatment(AgeRestrictedTreatment.UNSPECIFIED)
                 .build()
             MobileAds.setRequestConfiguration(requestConfig)
 
@@ -263,7 +277,7 @@ class AdMobManager(
             AdView(context).apply {
                 adUnitId = AdConfig.bannerAdUnitId
                 setAdSize(
-                    AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+                    AdSize.getLargeAnchoredAdaptiveBannerAdSize(
                         context,
                         safeWidthDp
                     )
@@ -312,7 +326,7 @@ class AdMobManager(
     }
 
     /**
-     * Starts a foreground-only periodic reload timer (every 30 seconds) that refreshes
+     * Starts a foreground-only periodic reload timer (every 60 seconds) that refreshes
      * Native ads and retries/refreshes any unloaded full-screen ads while the app is visible.
      */
     fun onAppForegrounded() {
@@ -878,6 +892,7 @@ class AdMobManager(
 
     fun maybeShowAppOpen(activity: Activity) {
         if (!isActivityUsable(activity)) return
+        if (!_status.value.canRequestAds) return
         if (_status.value.isShowingFullScreenAd || !frequencyManager.canShowAppOpen()) return
 
         val ad = appOpenAd
