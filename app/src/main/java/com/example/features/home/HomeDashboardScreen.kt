@@ -720,20 +720,19 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Clearly separated Sponsored Native Ad placement (hidden automatically if offline)
+        // Single clearly separated ad placement below the content fold (never stack two ads back-to-back)
         item {
-            NativeAdCardSlot(
-                nativeAd = uiState.adStatus.nativeAd,
-                adLabel = strings.adLabel
-            )
-        }
-
-        // Adaptive Banner Ad placement below content fold
-        item {
-            AdaptiveBannerAdSlot(
-                canShowAds = uiState.adStatus.canRequestAds,
-                adLabel = strings.adLabel
-            )
+            if (uiState.adStatus.nativeAd != null) {
+                NativeAdCardSlot(
+                    nativeAd = uiState.adStatus.nativeAd,
+                    adLabel = strings.adLabel
+                )
+            } else {
+                AdaptiveBannerAdSlot(
+                    canShowAds = uiState.adStatus.canRequestAds,
+                    adLabel = strings.adLabel
+                )
+            }
         }
     }
 }

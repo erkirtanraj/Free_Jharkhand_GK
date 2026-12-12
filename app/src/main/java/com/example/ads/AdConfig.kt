@@ -25,7 +25,8 @@ object AdConfig {
     const val PROD_REWARDED_ID = "ca-app-pub-1497999769346566/3251971878"
     const val PROD_REWARDED_INTERSTITIAL_ID = "ca-app-pub-1497999769346566/1310710956"
 
-    const val AD_RELOAD_INTERVAL_MS = 30_000L // Reload ads every 30 seconds while visible
+    // Conservative 60-second replenishment check for unloaded/expired ad slots (never force-refreshes loaded banners/native ads)
+    const val AD_RELOAD_INTERVAL_MS = 60_000L
 
     val isUsingTestAds: Boolean = BuildConfig.DEBUG
 

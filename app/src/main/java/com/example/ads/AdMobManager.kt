@@ -435,9 +435,8 @@ class AdMobManager(
     }
 
     /**
-     * Reloads Native ads and ensures Interstitial, Rewarded, Rewarded Interstitial,
-     * and App Open ads stay loaded and fresh. Skips refreshes while a full-screen ad
-     * is actively displayed.
+     * Replenishes any unloaded or expired ad formats (Native, Interstitial, Rewarded,
+     * Rewarded Interstitial, App Open) without force-refreshing already-loaded creatives.
      */
     fun reloadAllAds() {
         val current = _status.value
@@ -447,7 +446,7 @@ class AdMobManager(
             return
         }
         if (current.isShowingFullScreenAd) return
-        preloadNativeAd(forceRefresh = true)
+        preloadNativeAd(forceRefresh = false)
         preloadInterstitial()
         preloadRewarded()
         preloadRewardedInterstitial()

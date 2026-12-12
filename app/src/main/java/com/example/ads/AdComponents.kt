@@ -39,7 +39,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.example.widgets.AppDesignTokens
 import com.google.android.gms.ads.nativead.AdChoicesView
 import com.google.android.gms.ads.nativead.MediaView
@@ -106,23 +105,12 @@ fun AdaptiveBannerAdSlot(
             )
         }
 
-        // Fast retry (8s) on load failure while consent & policy allow banners
-        LaunchedEffect(adView, failedCount) {
-            if (adView == null || isLoaded || failedCount == 0) return@LaunchedEffect
-            delay(8_000L)
+        // Retry up to 3 times (15s apart) ONLY if initial load fails; loaded banners rely on AdMob's automatic refresh rate
+        LaunchedEffect(adView, failedCount, isLoaded) {
+            if (adView == null || isLoaded || failedCount == 0 || failedCount > 3) return@LaunchedEffect
+            delay(15_000L)
             if (!isLoaded) {
                 adMobManager.reloadBannerAdView(adView)
-            }
-        }
-
-        // Periodic 30-second refresh loop while foregrounded & resumed
-        LaunchedEffect(adView, lifecycleOwner, adMobManager) {
-            if (adView == null) return@LaunchedEffect
-            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                while (true) {
-                    delay(AdConfig.AD_RELOAD_INTERVAL_MS)
-                    adMobManager.reloadBannerAdView(adView)
-                }
             }
         }
 
