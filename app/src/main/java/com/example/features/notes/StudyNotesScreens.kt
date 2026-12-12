@@ -62,7 +62,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.PdfStudyGenerator
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
@@ -194,10 +193,6 @@ fun StudyNotesScreen(
                     onOpenPdf = { onOpenNotePdf(note.id) }
                 )
             }
-        }
-
-        item {
-            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 }
@@ -462,8 +457,6 @@ fun StudyNoteDetailScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
-
-            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 }
@@ -534,12 +527,6 @@ fun LocalPdfViewerScreen(
                         Icon(Icons.Filled.Add, contentDescription = "Zoom in")
                     }
                 }
-            )
-        },
-        bottomBar = {
-            AdaptiveBannerAdSlot(
-                adLabel = "Ad",
-                modifier = Modifier.navigationBarsPadding()
             )
         }
     ) { innerPadding ->

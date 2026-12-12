@@ -1,13 +1,11 @@
 package com.example
 
-import com.example.ads.AdFrequencyManager
 import com.example.models.Question
 import com.example.models.QuizMode
 import com.example.models.SubjectId
 import com.example.services.QuizEngine
 import com.example.services.StreakCalculator
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -126,42 +124,5 @@ class JharkhandGkEngineTest {
         assertEquals(2.0, attempt.marksObtained, 0.001)
         assertEquals(25, attempt.accuracyPercent)
         assertTrue(attempt.answers.first { it.questionId == "q_2" }.isMarkedForReview)
-    }
-
-    @Test
-    fun `ad frequency manager strictly blocks all ads including banners during active test and enforces cooldown`() {
-        var fakeNow = 1_000_000L
-        val manager = AdFrequencyManager(timeProvider = { fakeNow })
-
-        assertTrue(manager.canShowBanner())
-        assertTrue(manager.canShowInterstitial())
-
-        // Must never allow any ads while an active test is running
-        manager.isActiveTestRunning = true
-        assertFalse(manager.canShowBanner())
-        assertFalse(manager.canShowInterstitial())
-        assertFalse(manager.canShowRewarded())
-        assertFalse(manager.canShowAppOpen())
-
-        // After test ends, record impression and verify cooldown enforcement
-        manager.isActiveTestRunning = false
-        assertTrue(manager.canShowBanner())
-        manager.recordInterstitialShown()
-        assertFalse(manager.canShowInterstitial())
-
-        // Advance time past 120s cooldown
-        fakeNow += AdFrequencyManager.INTERSTITIAL_COOLDOWN_MS + 1_000L
-        assertTrue(manager.canShowInterstitial())
-    }
-
-    @Test
-    fun `ad config holds exact production AdMob App ID and all 6 unit IDs`() {
-        assertEquals("ca-app-pub-1497999769346566~3795284391", com.example.ads.AdConfig.ADMOB_APP_ID)
-        assertEquals("ca-app-pub-1497999769346566/3766977192", com.example.ads.AdConfig.PROD_APP_OPEN_ID)
-        assertEquals("ca-app-pub-1497999769346566/3500605072", com.example.ads.AdConfig.PROD_BANNER_ID)
-        assertEquals("ca-app-pub-1497999769346566/3309033383", com.example.ads.AdConfig.PROD_INTERSTITIAL_ID)
-        assertEquals("ca-app-pub-1497999769346566/4866812586", com.example.ads.AdConfig.PROD_NATIVE_ID)
-        assertEquals("ca-app-pub-1497999769346566/3251971878", com.example.ads.AdConfig.PROD_REWARDED_ID)
-        assertEquals("ca-app-pub-1497999769346566/1310710956", com.example.ads.AdConfig.PROD_REWARDED_INTERSTITIAL_ID)
     }
 }

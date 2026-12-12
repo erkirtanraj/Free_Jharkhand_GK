@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
 import com.example.models.QuestionSection
@@ -322,10 +321,6 @@ fun QuestionSectionScreen(
                         )
                     }
                 }
-            }
-
-            item {
-                AdaptiveBannerAdSlot(adLabel = StringsProvider.forLanguage(lang).adLabel)
             }
         }
     }

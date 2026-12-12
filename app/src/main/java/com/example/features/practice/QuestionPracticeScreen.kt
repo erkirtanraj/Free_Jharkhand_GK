@@ -65,7 +65,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.AppConfig
 import com.example.localization.StringsProvider
 import kotlinx.coroutines.launch
@@ -553,8 +552,6 @@ fun QuestionPracticeScreen(
                             }
                         }
                     }
-
-                    AdaptiveBannerAdSlot(adLabel = strings.adLabel)
                 }
             }
         }

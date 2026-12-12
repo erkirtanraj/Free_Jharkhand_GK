@@ -88,14 +88,12 @@ class ExampleRobolectricTest {
         val studyRepo = LocalJsonStudyRepository(context)
         val progressRepo = SharedPrefsUserProgressRepository(context)
         val syncManager = com.example.data.sync.QuestionSyncManager(context)
-        val adMobManager = com.example.ads.AdMobManager(context)
 
         val viewModel = com.example.providers.AppViewModel(
             questionRepository = questionRepo,
             studyRepository = studyRepo,
             userProgressRepository = progressRepo,
             questionSyncManager = syncManager,
-            adMobManager = adMobManager,
             clockProvider = { fakeClockMs }
         )
 
@@ -119,17 +117,60 @@ class ExampleRobolectricTest {
         assertTrue(viewModel.startQuiz(QuizMode.DAILY_10))
         val active = viewModel.activeQuiz.value!!
         assertEquals(600, active.remainingSeconds)
-        assertTrue(adMobManager.status.value.isActiveTestRunning)
 
         // Simulate 120 seconds elapsed while app was backgrounded
         fakeClockMs += 120_000L
         viewModel.syncQuizTimerWithClock()
         assertEquals(480, viewModel.activeQuiz.value!!.remainingSeconds)
 
-        // Simulate deadline elapsed -> must auto-submit and clear active test flag
+        // Simulate deadline elapsed -> must auto-submit
         fakeClockMs += 500_000L
         viewModel.syncQuizTimerWithClock()
         assertTrue(viewModel.activeQuiz.value!!.isFinished)
-        assertEquals(false, adMobManager.status.value.isActiveTestRunning)
+    }
+
+    @Test
+    fun `shared preferences repository recovers safely from corrupted or wrong-type backup data`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val rawPrefs = context.getSharedPreferences(com.example.core.AppConfig.PREFS_NAME, Context.MODE_PRIVATE)
+        rawPrefs.edit()
+            .clear()
+            .putString("current_streak", "not_an_int")
+            .putInt("onboarding_done", 1)
+            .putString("bookmarks", "not_a_string_set")
+            .putString("quiz_history_json", "{malformed_json!!!")
+            .putString("qb_local_version", "bad_version")
+            .putInt("qb_has_remote_cache", 99)
+            .commit()
+
+        val progressRepo = SharedPrefsUserProgressRepository(context)
+        val syncManager = com.example.data.sync.QuestionSyncManager(context)
+
+        val progress = progressRepo.progressFlow.first()
+        val prefs = progressRepo.preferencesFlow.first()
+        val syncState = syncManager.syncState.value
+
+        assertEquals(0, progress.currentStreakDays)
+        assertTrue(progress.bookmarkedQuestionIds.isEmpty())
+        assertTrue(progress.quizHistory.isEmpty())
+        assertEquals(false, prefs.onboardingCompleted)
+        assertTrue(syncState.localVersion >= 1)
+    }
+
+    @Test
+    fun `main activity cold starts cleanly and loads launcher resources without crashing`() {
+        val controller = org.robolectric.Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+
+        assertTrue(!activity.isFinishing)
+        assertTrue(!activity.isDestroyed)
+
+        // Verify all 3 high-res drawable-nodpi assets decode cleanly
+        assertTrue(activity.resources.getDrawable(R.drawable.ic_jharkhand_gk_fg_1795108347617, activity.theme) != null)
+        assertTrue(activity.resources.getDrawable(R.drawable.img_onboarding_study_1795108349314, activity.theme) != null)
+        assertTrue(activity.resources.getDrawable(R.drawable.img_hero_jharkhand_1795108349333, activity.theme) != null)
+
+        controller.pause().stop().destroy()
     }
 }

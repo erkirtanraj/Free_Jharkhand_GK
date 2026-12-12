@@ -70,18 +70,28 @@ fun SplashScreen(
         alpha.animateTo(1f, animationSpec = tween(600))
     }
 
-    LaunchedEffect(isLoadingData) {
-        if (!isLoadingData && !hasNavigated) {
-            delay(900L)
-            if (!hasNavigated) {
-                hasNavigated = true
-                if (latestOnboardingCompleted) {
-                    latestNavigateToHome()
-                } else {
-                    latestNavigateToOnboarding()
-                }
+    fun navigateOnce() {
+        if (!hasNavigated) {
+            hasNavigated = true
+            if (latestOnboardingCompleted) {
+                latestNavigateToHome()
+            } else {
+                latestNavigateToOnboarding()
             }
         }
+    }
+
+    LaunchedEffect(isLoadingData) {
+        if (!isLoadingData && !hasNavigated) {
+            delay(350L)
+            navigateOnce()
+        }
+    }
+
+    // Fail-safe ceiling so slow storage or large bank parsing can never trap users on Splash
+    LaunchedEffect(Unit) {
+        delay(2_500L)
+        navigateOnce()
     }
 
     Box(

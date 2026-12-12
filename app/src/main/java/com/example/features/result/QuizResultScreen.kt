@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.DateUtils
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
@@ -53,7 +52,6 @@ import com.example.widgets.ScoreGaugeRing
 fun QuizResultScreen(
     attempt: QuizAttempt?,
     language: AppLanguage,
-    canShowAds: Boolean,
     onReviewAnswers: () -> Unit,
     onRetake: () -> Unit,
     onGoHome: () -> Unit
@@ -234,12 +232,6 @@ fun QuizResultScreen(
                         .testTag("result_home_btn")
                 )
             }
-
-            // Post-test Adaptive Banner (clearly below action buttons to prevent accidental taps)
-            AdaptiveBannerAdSlot(
-                canShowAds = canShowAds,
-                adLabel = strings.adLabel
-            )
         }
     }
 }

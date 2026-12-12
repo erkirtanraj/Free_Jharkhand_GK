@@ -58,8 +58,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ads.AdConfig
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.AppConfig
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
@@ -87,7 +85,6 @@ fun SettingsScreen(
     onSaveSyncUrl: (String) -> Boolean,
     onSyncNow: ((String) -> Unit) -> Unit,
     onImportCsv: (String, (String) -> Unit) -> Unit,
-    onOpenPrivacyConsent: ((String) -> Unit) -> Unit,
     onResetProgress: () -> Unit,
     onOpenAbout: () -> Unit,
     onBack: () -> Unit
@@ -334,43 +331,14 @@ fun SettingsScreen(
                 )
             }
 
-            // AdMob & Privacy Consent Block
-            SettingsSectionCard(title = strings.privacyConsentSetting, icon = Icons.Filled.PrivacyTip) {
+            // Privacy & Offline Data Safety Block
+            SettingsSectionCard(title = strings.privacyPolicySetting, icon = Icons.Filled.PrivacyTip) {
                 Text(
-                    text = "Ad Mode: ${if (AdConfig.isUsingTestAds) "Google Test Ad Unit IDs (Development)" else "Production AdMob IDs"} • ${uiState.adStatus.lastStatusNote}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = if (uiState.adStatus.privacyOptionsRequired) {
-                        "Privacy Options Form: Required for your region — manage choices below."
-                    } else {
-                        "Privacy Options Form: Optional in your region — review anytime below."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Ads are initialized strictly after Google UMP consent allows it. Splash, onboarding, and active timed quizzes remain 100% ad-free.",
+                    text = "Free Jharkhand GK is 100% ad-free and requires no account or login. Your quiz progress, bookmarks, and preferences stay strictly on your device.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                AppPrimaryButton(
-                    text = "Manage Ad Consent Options",
-                    onClick = {
-                        onOpenPrivacyConsent { message ->
-                            scope.launch { snackbarHostState.showSnackbar(message) }
-                        }
-                    },
-                    leadingIcon = Icons.Filled.PrivacyTip,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("settings_privacy_consent_btn")
-                )
-                Spacer(modifier = Modifier.height(10.dp))
                 AppSecondaryButton(
                     text = "View Privacy Policy",
                     onClick = { showPrivacyPolicyDialog = true },
@@ -475,8 +443,6 @@ fun SettingsScreen(
                     }
                 }
             }
-
-            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 
@@ -507,7 +473,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(
-                        text = "4. Google AdMob & UMP Data Safety: This app integrates the Google Mobile Ads SDK and Google User Messaging Platform (UMP) SDK. Subject to your UMP consent choices, Google may collect and process device identifiers (including Android Advertising ID), IP-derived approximate location, app interaction events, crash/diagnostic telemetry, and ad performance metrics for ad delivery, fraud prevention, and measurement. Ads are never initialized or requested before UMP allows it. You can review or revoke consent anytime under 'Manage Ad Consent Options'.",
+                        text = "4. 100% Ad-Free & Zero Ad Tracking: This app contains no advertisements, includes no advertising SDKs, and does not collect or access your Android Advertising ID.",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

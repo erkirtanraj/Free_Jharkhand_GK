@@ -188,32 +188,44 @@ class SharedPrefsUserProgressRepository(
     }
 
     private fun readProgress(): UserProgressSnapshot {
-        val historyJson = prefs.getString(KEY_QUIZ_HISTORY, null)
+        val historyJson = safeGetString(KEY_QUIZ_HISTORY, null)
         val history = if (historyJson.isNullOrBlank()) {
             emptyList()
         } else {
             runCatching { attemptsAdapter.fromJson(historyJson).orEmpty() }.getOrDefault(emptyList())
         }
         return UserProgressSnapshot(
-            bookmarkedQuestionIds = prefs.getStringSet(KEY_BOOKMARKS, emptySet()).orEmpty().toSet(),
-            correctQuestionIds = prefs.getStringSet(KEY_CORRECT_IDS, emptySet()).orEmpty().toSet(),
-            wrongQuestionIds = prefs.getStringSet(KEY_WRONG_IDS, emptySet()).orEmpty().toSet(),
-            reportedQuestionIds = prefs.getStringSet(KEY_REPORTED_IDS, emptySet()).orEmpty().toSet(),
+            bookmarkedQuestionIds = safeGetStringSet(KEY_BOOKMARKS),
+            correctQuestionIds = safeGetStringSet(KEY_CORRECT_IDS),
+            wrongQuestionIds = safeGetStringSet(KEY_WRONG_IDS),
+            reportedQuestionIds = safeGetStringSet(KEY_REPORTED_IDS),
             quizHistory = history,
-            currentStreakDays = prefs.getInt(KEY_CURRENT_STREAK, 0),
-            longestStreakDays = prefs.getInt(KEY_LONGEST_STREAK, 0),
-            lastActiveDateKey = prefs.getString(KEY_LAST_ACTIVE_DATE, null),
-            dailyQuizCompletedDateKey = prefs.getString(KEY_DAILY_DONE_DATE, null),
-            unlockedRevisionBonus = prefs.getBoolean(KEY_REVISION_BONUS, false)
+            currentStreakDays = safeGetInt(KEY_CURRENT_STREAK, 0),
+            longestStreakDays = safeGetInt(KEY_LONGEST_STREAK, 0),
+            lastActiveDateKey = safeGetString(KEY_LAST_ACTIVE_DATE, null),
+            dailyQuizCompletedDateKey = safeGetString(KEY_DAILY_DONE_DATE, null),
+            unlockedRevisionBonus = safeGetBoolean(KEY_REVISION_BONUS, false)
         )
     }
 
     private fun readPreferences(): AppPreferences = AppPreferences(
-        onboardingCompleted = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
-        language = AppLanguage.fromKey(prefs.getString(KEY_LANGUAGE, AppLanguage.BILINGUAL.key).orEmpty()),
-        themeMode = AppThemeMode.fromKey(prefs.getString(KEY_THEME, AppThemeMode.SYSTEM.key).orEmpty()),
-        negativeMarkingEnabled = prefs.getBoolean(KEY_NEGATIVE_MARKING, true)
+        onboardingCompleted = safeGetBoolean(KEY_ONBOARDING_DONE, false),
+        language = AppLanguage.fromKey(safeGetString(KEY_LANGUAGE, AppLanguage.BILINGUAL.key).orEmpty()),
+        themeMode = AppThemeMode.fromKey(safeGetString(KEY_THEME, AppThemeMode.SYSTEM.key).orEmpty()),
+        negativeMarkingEnabled = safeGetBoolean(KEY_NEGATIVE_MARKING, true)
     )
+
+    private fun safeGetString(key: String, defaultValue: String?): String? =
+        runCatching { prefs.getString(key, defaultValue) }.getOrDefault(defaultValue)
+
+    private fun safeGetStringSet(key: String): Set<String> =
+        runCatching { prefs.getStringSet(key, emptySet()).orEmpty().toSet() }.getOrDefault(emptySet())
+
+    private fun safeGetInt(key: String, defaultValue: Int): Int =
+        runCatching { prefs.getInt(key, defaultValue) }.getOrDefault(defaultValue)
+
+    private fun safeGetBoolean(key: String, defaultValue: Boolean): Boolean =
+        runCatching { prefs.getBoolean(key, defaultValue) }.getOrDefault(defaultValue)
 
     companion object {
         private const val KEY_BOOKMARKS = "bookmarks"

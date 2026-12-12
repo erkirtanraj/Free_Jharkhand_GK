@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.AppConfig
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
@@ -117,8 +116,8 @@ fun AboutAppScreen(
             )
 
             AboutInfoCard(
-                title = "Privacy & UMP Consent-Gated Ads",
-                body = "No account or login is required. Bookmarks, quiz history, and question reports remain on your device. Google Mobile Ads SDK initializes strictly after Google UMP consent permits it, and active timed quizzes remain 100% ad-free."
+                title = "100% Ad-Free & Private",
+                body = "No account or login is required, and the app contains zero advertisements or ad trackers. Bookmarks, quiz history, and question reports remain securely on your device."
             )
 
             AboutInfoCard(
@@ -153,8 +152,6 @@ fun AboutAppScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
-
-            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 }

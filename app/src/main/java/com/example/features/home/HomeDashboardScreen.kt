@@ -65,8 +65,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ads.AdaptiveBannerAdSlot
-import com.example.ads.NativeAdCardSlot
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
 import com.example.models.ExamTypeCatalog
@@ -717,21 +715,6 @@ fun HomeDashboardScreen(
                         )
                     }
                 }
-            }
-        }
-
-        // Single clearly separated ad placement below the content fold (never stack two ads back-to-back)
-        item {
-            if (uiState.adStatus.nativeAd != null) {
-                NativeAdCardSlot(
-                    nativeAd = uiState.adStatus.nativeAd,
-                    adLabel = strings.adLabel
-                )
-            } else {
-                AdaptiveBannerAdSlot(
-                    canShowAds = uiState.adStatus.canRequestAds,
-                    adLabel = strings.adLabel
-                )
             }
         }
     }

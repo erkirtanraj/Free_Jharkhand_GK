@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.localization.StringsProvider
 import com.example.providers.MainUiState
 import com.example.widgets.AppBlockSurface
@@ -135,7 +134,7 @@ fun LibraryHubScreen(
             LibraryMenuRow(
                 icon = Icons.Filled.Settings,
                 title = strings.settingsTitle,
-                subtitle = "Language, Light/Dark theme, negative marking & ad consent",
+                subtitle = "Language, Light/Dark theme, negative marking & sync",
                 accent = MaterialTheme.colorScheme.tertiary,
                 onClick = onOpenSettings,
                 tag = "library_settings_row"
@@ -151,10 +150,6 @@ fun LibraryHubScreen(
                 onClick = onOpenAbout,
                 tag = "library_about_row"
             )
-        }
-
-        item {
-            AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
     }
 }

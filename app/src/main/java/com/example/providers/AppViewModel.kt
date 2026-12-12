@@ -3,8 +3,6 @@ package com.example.providers
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.ads.AdMobManager
-import com.example.ads.AdStatusState
 import com.example.core.DateUtils
 import com.example.data.repository.QuestionRepository
 import com.example.data.repository.StudyRepository
@@ -81,7 +79,6 @@ data class MainUiState(
     val studyNotes: List<StudyNote> = emptyList(),
     val progress: UserProgressSnapshot = UserProgressSnapshot(),
     val preferences: AppPreferences = AppPreferences(),
-    val adStatus: AdStatusState = AdStatusState(),
     val syncState: QuestionSyncState = QuestionSyncState(),
     val lastCompletedAttempt: QuizAttempt? = null,
     val activeReviewAttempt: QuizAttempt? = null
@@ -116,7 +113,6 @@ class AppViewModel(
     private val studyRepository: StudyRepository,
     private val userProgressRepository: UserProgressRepository,
     private val questionSyncManager: QuestionSyncManager,
-    val adMobManager: AdMobManager,
     private val clockProvider: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
@@ -154,7 +150,6 @@ class AppViewModel(
             studyNotes = notes,
             progress = progress,
             preferences = prefs,
-            adStatus = adMobManager.status.value,
             syncState = questionSyncManager.syncState.value,
             lastCompletedAttempt = _lastCompletedAttempt.value,
             activeReviewAttempt = _activeReviewAttempt.value
@@ -163,8 +158,6 @@ class AppViewModel(
         state.copy(lastCompletedAttempt = lastAttempt)
     }.combine(_activeReviewAttempt) { state, reviewAttempt ->
         state.copy(activeReviewAttempt = reviewAttempt)
-    }.combine(adMobManager.status) { state, adStatus ->
-        state.copy(adStatus = adStatus)
     }.combine(questionSyncManager.syncState) { state, syncState ->
         state.copy(syncState = syncState)
     }.stateIn(
@@ -437,7 +430,6 @@ class AppViewModel(
         val negEnabled = uiState.value.preferences.negativeMarkingEnabled && mode != QuizMode.BOOKMARK_QUIZ
 
         val endTimeMs = clockProvider() + (durationSec * 1_000L)
-        adMobManager.setActiveTestRunning(true)
         _activeQuiz.value = ActiveQuizState(
             mode = mode,
             titleEn = titleEn,
@@ -528,13 +520,11 @@ class AppViewModel(
 
     fun abortActiveQuiz() {
         timerJob?.cancel()
-        adMobManager.setActiveTestRunning(false)
         _activeQuiz.value = null
     }
 
     fun submitActiveQuiz(): QuizAttempt? {
         timerJob?.cancel()
-        adMobManager.setActiveTestRunning(false)
         val state = _activeQuiz.value ?: return null
         if (state.isFinished) return _lastCompletedAttempt.value
 
@@ -569,15 +559,13 @@ class AppViewModel(
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
-        adMobManager.setActiveTestRunning(false)
     }
 
     class Factory(
         private val questionRepository: QuestionRepository,
         private val studyRepository: StudyRepository,
         private val userProgressRepository: UserProgressRepository,
-        private val questionSyncManager: QuestionSyncManager,
-        private val adMobManager: AdMobManager
+        private val questionSyncManager: QuestionSyncManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -585,8 +573,7 @@ class AppViewModel(
                 questionRepository = questionRepository,
                 studyRepository = studyRepository,
                 userProgressRepository = userProgressRepository,
-                questionSyncManager = questionSyncManager,
-                adMobManager = adMobManager
+                questionSyncManager = questionSyncManager
             ) as T
         }
     }

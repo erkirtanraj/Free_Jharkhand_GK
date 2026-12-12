@@ -386,31 +386,37 @@ class QuestionSyncManager(
         }
     }
 
-    private fun loadInitialState(): QuestionSyncState {
+    private fun loadInitialState(): QuestionSyncState = runCatching {
         val bundledManifest = runCatching {
             context.assets.open("question_bank/version.json").bufferedReader().use {
                 manifestAdapter.fromJson(it.readText())
             }
         }.getOrNull()
 
-        val hasCachedCsv = File(cacheDir, CACHED_SPREADSHEET_CSV).exists()
-        val hasRemoteCache = prefs.getBoolean(KEY_HAS_REMOTE_CACHE, false) &&
-            (hasCachedCsv || File(cacheDir, "jharkhand_gk.json").exists())
+        val hasCachedCsv = runCatching { File(cacheDir, CACHED_SPREADSHEET_CSV).exists() }.getOrDefault(false)
+        val hasCachedJson = runCatching { File(cacheDir, "jharkhand_gk.json").exists() }.getOrDefault(false)
+        val hasRemoteCache = runCatching { prefs.getBoolean(KEY_HAS_REMOTE_CACHE, false) }.getOrDefault(false) &&
+            (hasCachedCsv || hasCachedJson)
 
         val localVersion = if (hasRemoteCache) {
-            prefs.getInt(KEY_LOCAL_VERSION, bundledManifest?.version ?: 1)
+            runCatching { prefs.getInt(KEY_LOCAL_VERSION, bundledManifest?.version ?: 1) }
+                .getOrDefault(bundledManifest?.version ?: 1)
         } else {
             bundledManifest?.version ?: 1
         }
         val lastUpdated = if (hasRemoteCache) {
-            prefs.getString(KEY_LAST_UPDATED_DATE, bundledManifest?.last_updated ?: "").orEmpty()
+            runCatching { prefs.getString(KEY_LAST_UPDATED_DATE, bundledManifest?.last_updated ?: "") }
+                .getOrNull().orEmpty()
         } else {
             bundledManifest?.last_updated ?: ""
         }
-        val lastSynced = prefs.getLong(KEY_LAST_SYNCED_MILLIS, -1L).takeIf { it > 0L }
-        val savedUrl = prefs.getString(KEY_REMOTE_BASE_URL, DEFAULT_HOSTING_URL).orEmpty()
+        val lastSynced = runCatching { prefs.getLong(KEY_LAST_SYNCED_MILLIS, -1L) }
+            .getOrDefault(-1L)
+            .takeIf { it > 0L }
+        val savedUrl = runCatching { prefs.getString(KEY_REMOTE_BASE_URL, DEFAULT_HOSTING_URL) }
+            .getOrNull().orEmpty()
 
-        return QuestionSyncState(
+        QuestionSyncState(
             localVersion = localVersion,
             lastUpdatedDate = lastUpdated,
             lastSyncedAtMillis = lastSynced,
@@ -422,6 +428,13 @@ class QuestionSyncManager(
             } else {
                 "Spreadsheet bank ready (Jharkhand_GK_Offline.csv)"
             }
+        )
+    }.getOrElse {
+        QuestionSyncState(
+            localVersion = 1,
+            isUsingRemoteCache = false,
+            isSyncing = false,
+            statusMessage = "Spreadsheet bank ready (Jharkhand_GK_Offline.csv)"
         )
     }
 

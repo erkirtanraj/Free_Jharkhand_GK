@@ -39,12 +39,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import com.example.ads.LocalAdMobManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -128,21 +126,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(
-                AndroidColor.TRANSPARENT,
-                AndroidColor.TRANSPARENT
-            ),
-            navigationBarStyle = SystemBarStyle.auto(
-                AndroidColor.TRANSPARENT,
-                AndroidColor.TRANSPARENT
-            )
-        )
-
-        val appContainer = (application as JharkhandGkApplication).container
         runCatching {
-            appContainer.adMobManager.gatherConsentAndInitialize(this)
+            enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.auto(
+                    AndroidColor.TRANSPARENT,
+                    AndroidColor.TRANSPARENT
+                ),
+                navigationBarStyle = SystemBarStyle.auto(
+                    AndroidColor.TRANSPARENT,
+                    AndroidColor.TRANSPARENT
+                )
+            )
         }
+
+        val appContainer = (application as? JharkhandGkApplication)?.container
+            ?: AppContainer(application)
 
         setContent {
             val appViewModel: AppViewModel = viewModel(
@@ -150,8 +148,7 @@ class MainActivity : ComponentActivity() {
                     questionRepository = appContainer.questionRepository,
                     studyRepository = appContainer.studyRepository,
                     userProgressRepository = appContainer.userProgressRepository,
-                    questionSyncManager = appContainer.questionSyncManager,
-                    adMobManager = appContainer.adMobManager
+                    questionSyncManager = appContainer.questionSyncManager
                 )
             )
             JharkhandGkAppRoot(viewModel = appViewModel)
@@ -204,7 +201,6 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
 
     val strings = StringsProvider.forLanguage(uiState.preferences.language)
 
-    CompositionLocalProvider(LocalAdMobManager provides viewModel.adMobManager) {
     JharkhandGkTheme(darkTheme = darkTheme) {
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
@@ -220,7 +216,6 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
         val topLevelRoutes = remember { topLevelTabs.map { it.route }.toSet() }
         val showChromeNav = currentRoute in topLevelRoutes
 
-        // Essential learning navigation is never blocked by full-screen ads.
         fun navigateNextPage(route: String) {
             navController.navigate(route)
         }
@@ -335,7 +330,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                         navController = navController,
                         startDestination = AppRoutes.SPLASH
                     ) {
-                        // 1. Splash Screen (Ad-Free, fast transition to Onboarding/Home)
+                        // 1. Splash Screen (fast transition to Onboarding/Home)
                         composable(AppRoutes.SPLASH) {
                             SplashScreen(
                                 isLoadingData = uiState.isLoading,
@@ -530,7 +525,7 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                             )
                         }
 
-                        // 6. Active Quiz Screen (Strictly Ad-Free)
+                        // 6. Active Quiz Screen
                         composable(AppRoutes.QUIZ) {
                             QuizScreen(
                                 quizState = activeQuiz,
@@ -548,11 +543,9 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                     navController.popBackStack()
                                 },
                                 onQuizFinishedNavigate = {
-                                    // Transition cleanly to Result screen, then optionally show frequency-capped Interstitial
                                     navController.navigate(AppRoutes.RESULT) {
                                         popUpTo(AppRoutes.QUIZ) { inclusive = true }
                                     }
-                                    viewModel.adMobManager.maybeShowInterstitial(activity)
                                 }
                             )
                         }
@@ -563,7 +556,6 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                             QuizResultScreen(
                                 attempt = last,
                                 language = uiState.preferences.language,
-                                canShowAds = uiState.adStatus.canRequestAds,
                                 onReviewAnswers = {
                                     last?.let { viewModel.openAttemptForReview(it) }
                                     navigateNextPage(AppRoutes.REVIEW)
@@ -603,48 +595,16 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                 uiState = uiState,
                                 onToggleNegativeMarking = viewModel::setNegativeMarkingEnabled,
                                 onStartMode = { mode -> launchQuiz(mode) },
-                                onWatchRewardedForBonus = {
-                                    viewModel.adMobManager.showRewardedAd(
-                                        activity = activity,
-                                        onRewardEarned = {
-                                            // Reward granted strictly after verified AdMob reward callback
-                                            viewModel.unlockRevisionBonus()
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar("Topper Revision Blueprint unlocked!")
-                                            }
-                                        },
-                                        onOfflineFallback = {
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar(
-                                                    "Rewarded ad unavailable right now. Connect to the internet and try again."
-                                                )
-                                            }
-                                        }
-                                    )
-                                },
-                                onWatchRewardedInterstitialForSprint = {
-                                    viewModel.adMobManager.showRewardedInterstitialAd(
-                                        activity = activity,
-                                        onRewardEarned = {
-                                            // Bonus revision sprint launches strictly after verified reward callback
-                                            val sprintIds = uiState.allQuestions
-                                                .shuffled()
-                                                .take(10)
-                                                .map { it.id }
-                                            launchQuiz(
-                                                mode = QuizMode.DAILY_10,
-                                                customIds = sprintIds,
-                                                customTitleEn = "Bonus High-Yield Revision Sprint",
-                                                customTitleHi = "बोनस हाई-यील्ड रिवीजन स्प्रिंट"
-                                            )
-                                        },
-                                        onOfflineFallback = {
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar(
-                                                    "Rewarded Interstitial ad unavailable right now. Try again when online."
-                                                )
-                                            }
-                                        }
+                                onStartRevisionSprint = {
+                                    val sprintIds = uiState.allQuestions
+                                        .shuffled()
+                                        .take(10)
+                                        .map { it.id }
+                                    launchQuiz(
+                                        mode = QuizMode.DAILY_10,
+                                        customIds = sprintIds,
+                                        customTitleEn = "High-Yield Revision Sprint",
+                                        customTitleHi = "हाई-यील्ड रिवीजन स्प्रिंट"
                                     )
                                 },
                                 contentPadding = innerPadding
@@ -745,13 +705,6 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                                         onResult = cb
                                     )
                                 },
-                                onOpenPrivacyConsent = { cb ->
-                                    if (activity != null) {
-                                        viewModel.adMobManager.showPrivacyOptionsForm(activity, cb)
-                                    } else {
-                                        cb("Privacy preferences saved locally.")
-                                    }
-                                },
                                 onResetProgress = viewModel::resetAllProgress,
                                 onOpenAbout = { navigateNextPage(AppRoutes.ABOUT) },
                                 onBack = { navController.popBackStack() }
@@ -771,7 +724,6 @@ fun JharkhandGkAppRoot(viewModel: AppViewModel) {
                 }
             }
         }
-    }
     }
 }
 

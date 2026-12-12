@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.localization.StringsProvider
 import com.example.models.ExamTypeCatalog
 import com.example.models.QuestionSection
@@ -184,10 +183,6 @@ fun ExamWiseScreen(
                         )
                     }
                 }
-            }
-
-            item {
-                AdaptiveBannerAdSlot(adLabel = StringsProvider.forLanguage(lang).adLabel)
             }
         }
     }

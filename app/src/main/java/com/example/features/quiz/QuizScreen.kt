@@ -73,8 +73,7 @@ import com.example.widgets.DifficultyBadge
 import com.example.widgets.LanguageSelectorPill
 
 /**
- * Active Timed Quiz / Mock Test screen — strictly ad-free to preserve exam focus
- * and comply with AdMob and Google Play educational UX policies.
+ * Active Timed Quiz / Mock Test screen designed for distraction-free exam focus.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
