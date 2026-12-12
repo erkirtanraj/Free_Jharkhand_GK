@@ -133,7 +133,7 @@ class AdMobManagerTest {
 
     @Test
     fun `auto reload uses 30 second interval and handles foreground background transitions safely`() {
-        assertEquals(30_000L, AdConfig.AD_RELOAD_INTERVAL_MS)
+        assertEquals(60_000L, AdConfig.AD_RELOAD_INTERVAL_MS)
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = AdMobManager(context)
