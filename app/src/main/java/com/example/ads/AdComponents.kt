@@ -247,7 +247,7 @@ fun NativeAdCardSlot(
     adMobManager: AdMobManager? = LocalAdMobManager.current
 ) {
     val managerStatus = adMobManager?.status?.collectAsStateWithLifecycle()?.value
-    if (nativeAd == null || managerStatus?.canRequestAds != true || managerStatus.isActiveTestRunning) return
+    if (nativeAd == null || managerStatus?.canRequestAds != true || managerStatus?.isActiveTestRunning == true) return
 
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val borderColor = MaterialTheme.colorScheme.outlineVariant
