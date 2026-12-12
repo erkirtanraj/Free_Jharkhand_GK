@@ -58,7 +58,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ads.AdaptiveBannerAdSlot
 import com.example.core.DateUtils
 import com.example.localization.StringsProvider
 import com.example.models.AppLanguage
@@ -74,7 +73,8 @@ import com.example.widgets.DifficultyBadge
 import com.example.widgets.LanguageSelectorPill
 
 /**
- * Active Timed Quiz / Mock Test screen with a clearly separated bottom Adaptive Banner Ad.
+ * Active Timed Quiz / Mock Test screen — strictly ad-free to preserve exam focus
+ * and comply with AdMob and Google Play educational UX policies.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -396,8 +396,7 @@ fun QuizScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
-                AdaptiveBannerAdSlot(adLabel = strings.adLabel)
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }

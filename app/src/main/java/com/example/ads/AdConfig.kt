@@ -7,7 +7,7 @@ import com.example.BuildConfig
  * from Production AdMob Unit IDs (used automatically in RELEASE APK/AAB builds).
  */
 object AdConfig {
-    const val ADMOB_APP_ID = "ca-app-pub-1497999769346566~5037716904"
+    const val ADMOB_APP_ID = "ca-app-pub-1497999769346566~3795284391"
 
     // Official Google AdMob Android Test Ad Unit IDs (active in debug builds)
     private const val TEST_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
@@ -60,11 +60,12 @@ class AdFrequencyManager(
 ) {
     private val interstitialTimestamps = mutableListOf<Long>()
     private var lastAppOpenTimestamp: Long = 0L
+    private var lastFullScreenAdDismissedAtMs: Long = 0L
 
     @Volatile
     var isActiveTestRunning: Boolean = false
 
-    fun canShowBanner(): Boolean = true
+    fun canShowBanner(): Boolean = !isActiveTestRunning
 
     fun canShowRewarded(): Boolean = !isActiveTestRunning
 
@@ -81,9 +82,18 @@ class AdFrequencyManager(
         interstitialTimestamps.add(timeProvider())
     }
 
+    fun recordFullScreenAdDismissed() {
+        lastFullScreenAdDismissedAtMs = timeProvider()
+    }
+
     fun canShowAppOpen(): Boolean {
         if (isActiveTestRunning) return false
         val now = timeProvider()
+        if (lastFullScreenAdDismissedAtMs > 0L &&
+            (now - lastFullScreenAdDismissedAtMs) < FULL_SCREEN_DISMISS_GRACE_MS
+        ) {
+            return false
+        }
         return (now - lastAppOpenTimestamp) >= APP_OPEN_COOLDOWN_MS
     }
 
@@ -102,5 +112,6 @@ class AdFrequencyManager(
         const val ONE_HOUR_MS = 3_600_000L
         const val APP_OPEN_COOLDOWN_MS = 4 * ONE_HOUR_MS
         const val APP_OPEN_EXPIRY_MS = 4 * ONE_HOUR_MS // AdMob 4-hour cache freshness policy
+        const val FULL_SCREEN_DISMISS_GRACE_MS = 15_000L // Never chain App Open right after another full-screen ad
     }
 }

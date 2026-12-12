@@ -17,7 +17,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication">
 
-        <!-- Google Mobile Ads App ID (ca-app-pub-1497999769346566~5037716904) -->
+        <!-- Google Mobile Ads App ID (ca-app-pub-1497999769346566~3795284391) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/admob_app_id" />

@@ -41,6 +41,12 @@ import com.example.models.AppLanguage
 import com.example.widgets.AppBlockSurface
 import com.example.widgets.AppDesignTokens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.ui.platform.LocalContext
+import com.example.widgets.AppSecondaryButton
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutAppScreen(
@@ -50,6 +56,7 @@ fun AboutAppScreen(
     onBack: () -> Unit
 ) {
     val strings = StringsProvider.forLanguage(language)
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -88,35 +95,50 @@ fun AboutAppScreen(
             }
 
             Text(
-                text = "Jharkhand GK – झारखंड सामान्य ज्ञान",
+                text = "Free Jharkhand GK – झारखंड सामान्य ज्ञान",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Version ${AppConfig.APP_VERSION} • Phase 1 Completely Offline Edition",
+                text = "Version ${AppConfig.APP_VERSION} • ${AppConfig.DEVELOPER_NAME}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
 
             AboutInfoCard(
-                title = "Exam Coverage & Offline Engine",
-                body = "Built specifically for JPSC Prelims (Paper-II), JSSC CGL, JTET, Jharkhand Police, and State Secretariat aspirants. Contains $totalQuestions verified bilingual MCQs across 8 core Jharkhand domains and $totalNotes topic-wise offline study guides with a built-in local PDF viewer."
+                title = "Exam Coverage & Offline-First Engine",
+                body = "Designed for JPSC Prelims (Paper-II), JSSC CGL, JTET, Jharkhand Police, and State Secretariat aspirants. Includes $totalQuestions active bilingual (Hindi & English) MCQs and $totalNotes offline study guides with a built-in local PDF viewer."
             )
 
             AboutInfoCard(
-                title = "Zero Backend & Privacy First",
-                body = "No registration, login, or server account is required. All quiz attempts, bookmarks, daily streaks, language choices, and theme settings remain strictly on your device via local SharedPreferences."
+                title = "Google Sheets / CSV Sync & Local Data Safety",
+                body = "Works completely offline with bundled questions and local progress storage. Optional HTTPS Google Sheets / CSV sync validates rows before caching and never overwrites a valid offline database with empty or invalid data."
             )
 
             AboutInfoCard(
-                title = "AdMob Integration",
-                body = "Powered by Google Mobile Ads SDK with UMP consent support, clear 'Ad' labeling, adaptive banners across screens, and rewarded/rewarded-interstitial transitions with seamless offline fallback."
+                title = "Privacy & UMP Consent-Gated Ads",
+                body = "No account or login is required. Bookmarks, quiz history, and question reports remain on your device. Google Mobile Ads SDK initializes strictly after Google UMP consent permits it, and active timed quizzes remain 100% ad-free."
             )
 
             AboutInfoCard(
-                title = "Phase 2 Ready Modular Architecture",
-                body = "Questions, study notes, and user progress are decoupled behind clean Repository interfaces (QuestionRepository, StudyRepository, UserProgressRepository) so future cloud sync or live current-affairs feeds can be plugged in without rewriting screens."
+                title = "Developer & Support",
+                body = "Published and maintained by ${AppConfig.DEVELOPER_NAME}. For corrections, feedback, or privacy inquiries, contact ${AppConfig.SUPPORT_EMAIL}."
+            )
+
+            AppSecondaryButton(
+                text = "Contact ${AppConfig.DEVELOPER_NAME}",
+                onClick = {
+                    val intent = Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse("mailto:${AppConfig.SUPPORT_EMAIL}")
+                        putExtra(Intent.EXTRA_SUBJECT, "Free Jharkhand GK v${AppConfig.APP_VERSION} Inquiry")
+                    }
+                    runCatching { context.startActivity(intent) }
+                },
+                leadingIcon = Icons.Filled.Email,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("about_contact_btn")
             )
 
             Spacer(modifier = Modifier.height(6.dp))

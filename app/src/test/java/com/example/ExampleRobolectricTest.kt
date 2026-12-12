@@ -65,14 +65,71 @@ class ExampleRobolectricTest {
         repo.setLanguage(AppLanguage.HINDI)
         repo.setThemeMode(AppThemeMode.DARK)
         repo.recordPracticeAnswer("hist_001", isCorrect = true)
+        repo.saveQuestionReport("hist_001", "Wrong Answer", "Verified from JPSC key")
 
         val progress = repo.progressFlow.first()
         val prefs = repo.preferencesFlow.first()
 
         assertTrue("hist_001" in progress.bookmarkedQuestionIds)
         assertTrue("hist_001" in progress.correctQuestionIds)
+        assertTrue("hist_001" in progress.reportedQuestionIds)
         assertEquals(1, progress.currentStreakDays)
         assertEquals(AppLanguage.HINDI, prefs.language)
         assertEquals(AppThemeMode.DARK, prefs.themeMode)
+    }
+
+    @Test
+    fun `quiz timer reconciles against clock deadline and auto-submits when time expires`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        java.io.File(context.filesDir, com.example.data.sync.QuestionSyncManager.CACHE_DIR_NAME).deleteRecursively()
+
+        var fakeClockMs = 1_000_000L
+        val questionRepo = LocalJsonQuestionRepository(context)
+        val studyRepo = LocalJsonStudyRepository(context)
+        val progressRepo = SharedPrefsUserProgressRepository(context)
+        val syncManager = com.example.data.sync.QuestionSyncManager(context)
+        val adMobManager = com.example.ads.AdMobManager(context)
+
+        val viewModel = com.example.providers.AppViewModel(
+            questionRepository = questionRepo,
+            studyRepository = studyRepo,
+            userProgressRepository = progressRepo,
+            questionSyncManager = syncManager,
+            adMobManager = adMobManager,
+            clockProvider = { fakeClockMs }
+        )
+
+        // Pump Robolectric main looper until IO question loading completes
+        val deadlineWait = System.currentTimeMillis() + 5_000L
+        while (viewModel.practiceState.value.questions.isEmpty() && System.currentTimeMillis() < deadlineWait) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            Thread.sleep(25L)
+        }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertTrue(viewModel.practiceState.value.questions.isNotEmpty())
+
+        // Verify bilingual search filtering (Hindi & English)
+        viewModel.updatePracticeSearchQuery("हुंडरू")
+        assertTrue(viewModel.practiceState.value.questions.any { it.id == "JGK-001" })
+        viewModel.updatePracticeSearchQuery("Hundru")
+        assertTrue(viewModel.practiceState.value.questions.any { it.id == "JGK-001" })
+        viewModel.updatePracticeSearchQuery("")
+
+        // Start a Daily 10 quiz (600 seconds) and verify clock-accurate timer + auto-submit
+        assertTrue(viewModel.startQuiz(QuizMode.DAILY_10))
+        val active = viewModel.activeQuiz.value!!
+        assertEquals(600, active.remainingSeconds)
+        assertTrue(adMobManager.status.value.isActiveTestRunning)
+
+        // Simulate 120 seconds elapsed while app was backgrounded
+        fakeClockMs += 120_000L
+        viewModel.syncQuizTimerWithClock()
+        assertEquals(480, viewModel.activeQuiz.value!!.remainingSeconds)
+
+        // Simulate deadline elapsed -> must auto-submit and clear active test flag
+        fakeClockMs += 500_000L
+        viewModel.syncQuizTimerWithClock()
+        assertTrue(viewModel.activeQuiz.value!!.isFinished)
+        assertEquals(false, adMobManager.status.value.isActiveTestRunning)
     }
 }

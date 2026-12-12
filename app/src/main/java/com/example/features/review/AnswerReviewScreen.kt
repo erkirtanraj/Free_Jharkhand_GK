@@ -24,21 +24,28 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +53,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ads.AdaptiveBannerAdSlot
+import kotlinx.coroutines.launch
 import com.example.localization.StringsProvider
 import com.example.models.AnswerRecord
 import com.example.models.AppLanguage
@@ -69,13 +77,20 @@ fun AnswerReviewScreen(
     attempt: QuizAttempt?,
     allQuestions: List<Question>,
     bookmarkedIds: Set<String>,
+    reportedIds: Set<String> = emptySet(),
     language: AppLanguage,
     onToggleBookmark: (String) -> Unit,
+    onReportQuestion: (String, String, String) -> Unit = { _, _, _ -> },
     onBack: () -> Unit
 ) {
     val strings = StringsProvider.forLanguage(language)
     var filter by remember { mutableStateOf(ReviewFilter.ALL) }
     val questionMap = remember(allQuestions) { allQuestions.associateBy { it.id } }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var reportingQuestion by remember { mutableStateOf<Question?>(null) }
+    var reportReason by remember { mutableStateOf("Wrong Answer") }
+    var reportNote by remember { mutableStateOf("") }
 
     val filteredRecords = remember(attempt, filter) {
         val list = attempt?.answers.orEmpty()
@@ -88,6 +103,7 @@ fun AnswerReviewScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -163,13 +179,69 @@ fun AnswerReviewScreen(
                         question = question,
                         record = record,
                         isBookmarked = question.id in bookmarkedIds,
+                        isReported = question.id in reportedIds,
                         language = language,
                         explanationLabel = strings.explanationLabel,
-                        onToggleBookmark = { onToggleBookmark(question.id) }
+                        onToggleBookmark = { onToggleBookmark(question.id) },
+                        onReportClick = {
+                            reportReason = "Wrong Answer"
+                            reportNote = ""
+                            reportingQuestion = question
+                        }
                     )
                 }
             }
         }
+    }
+
+    reportingQuestion?.let { q ->
+        val reasons = listOf("Wrong Answer", "Typo / Translation", "Outdated Fact", "Duplicate Question")
+        AlertDialog(
+            onDismissRequest = { reportingQuestion = null },
+            title = { Text("Report Question (${q.id})") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    reasons.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            pair.forEach { reason ->
+                                FilterChip(
+                                    selected = reportReason == reason,
+                                    onClick = { reportReason = reason },
+                                    label = { Text(reason, maxLines = 1) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = reportNote,
+                        onValueChange = { reportNote = it },
+                        label = { Text("Optional note") },
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onReportQuestion(q.id, reportReason, reportNote)
+                        reportingQuestion = null
+                        scope.launch { snackbarHostState.showSnackbar("Report saved offline for ${q.id}.") }
+                    }
+                ) {
+                    Text("Save Report")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { reportingQuestion = null }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
     }
 }
 
@@ -179,9 +251,11 @@ private fun ReviewQuestionCard(
     question: Question,
     record: AnswerRecord,
     isBookmarked: Boolean,
+    isReported: Boolean,
     language: AppLanguage,
     explanationLabel: String,
-    onToggleBookmark: () -> Unit
+    onToggleBookmark: () -> Unit,
+    onReportClick: () -> Unit
 ) {
     val isDark = isSystemInDarkTheme()
     val (statusColor, statusIcon, statusLabel) = when {
@@ -212,12 +286,21 @@ private fun ReviewQuestionCard(
                         color = statusColor
                     )
                 }
-                IconButton(onClick = onToggleBookmark) {
-                    Icon(
-                        imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                        contentDescription = "Bookmark",
-                        tint = if (isBookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onReportClick) {
+                        Icon(
+                            imageVector = Icons.Filled.Flag,
+                            contentDescription = "Report question",
+                            tint = if (isReported) WrongRed else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onToggleBookmark) {
+                        Icon(
+                            imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                            contentDescription = "Bookmark",
+                            tint = if (isBookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 

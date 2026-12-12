@@ -257,8 +257,11 @@ class QuestionSyncManager(
                 val validQuestions = parsed.filter { q ->
                     q.id.isNotBlank() &&
                         q.isActive &&
+                        (q.questionHi.isNotBlank() || q.questionEn.isNotBlank()) &&
                         q.optionsHi.size == 4 &&
                         q.optionsEn.size == 4 &&
+                        q.optionsHi.all { it.isNotBlank() } &&
+                        q.optionsEn.all { it.isNotBlank() } &&
                         q.correctIndex in 0..3 &&
                         seenIds.add(q.id)
                 }.map { q ->

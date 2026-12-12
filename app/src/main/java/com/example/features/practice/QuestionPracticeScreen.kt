@@ -29,30 +29,46 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ads.AdaptiveBannerAdSlot
+import com.example.core.AppConfig
 import com.example.localization.StringsProvider
+import kotlinx.coroutines.launch
 import com.example.models.AppLanguage
 import com.example.models.Difficulty
 import com.example.models.QuestionSection
@@ -80,20 +96,29 @@ fun QuestionPracticeScreen(
     practiceState: PracticeSessionState,
     onLanguageChange: (AppLanguage) -> Unit,
     onFilterChange: (SubjectId?, Difficulty?) -> Unit,
+    onSearchQueryChange: (String) -> Unit,
     onShuffleRandom: () -> Unit,
     onClearScope: () -> Unit,
     onSelectOption: (Int) -> Unit,
     onToggleBookmark: (String) -> Unit,
+    onReportQuestion: (String, String, String) -> Unit,
     onNavigateIndex: (Int) -> Unit,
     onBack: () -> Unit
 ) {
     val lang = uiState.preferences.language
     val strings = StringsProvider.forLanguage(lang)
     val isDark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val currentQ = practiceState.currentQuestion
     val revealedChoice = currentQ?.let { practiceState.revealedAnswers[it.id] }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var selectedReportReason by remember { mutableStateOf("Wrong Answer") }
+    var reportNote by remember { mutableStateOf("") }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -182,6 +207,32 @@ fun QuestionPracticeScreen(
                 .padding(innerPadding)
                 .testTag("question_practice_screen")
         ) {
+            // Live Bilingual Search Filter
+            OutlinedTextField(
+                value = practiceState.searchQuery,
+                onValueChange = onSearchQueryChange,
+                placeholder = { Text("Search questions, topic, or exam (हिन्दी / English)...") },
+                leadingIcon = {
+                    Icon(Icons.Filled.Search, contentDescription = "Search questions")
+                },
+                trailingIcon = {
+                    if (practiceState.searchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { onSearchQueryChange("") },
+                            modifier = Modifier.testTag("practice_search_clear_btn")
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = AppDesignTokens.BlockShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .testTag("practice_search_input")
+            )
+
             // Active Excel Section / Exam Type / Date Scope Banner
             val hasScope = practiceState.selectedSection != null ||
                 practiceState.selectedExamType != null ||
@@ -277,7 +328,10 @@ fun QuestionPracticeScreen(
                     title = "No Questions for Selected Filter",
                     description = "Try clearing the difficulty or subject filter to browse all Jharkhand GK practice questions.",
                     ctaLabel = "Show All Questions",
-                    onCtaClick = { onFilterChange(null, null) }
+                    onCtaClick = {
+                        onSearchQueryChange("")
+                        onFilterChange(null, null)
+                    }
                 )
             } else {
                 val isBookmarked = currentQ.id in uiState.progress.bookmarkedQuestionIds
@@ -318,15 +372,32 @@ fun QuestionPracticeScreen(
                                 )
                             }
                         }
-                        IconButton(
-                            onClick = { onToggleBookmark(currentQ.id) },
-                            modifier = Modifier.testTag("practice_bookmark_btn")
-                        ) {
-                            Icon(
-                                imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                                contentDescription = "Toggle bookmark",
-                                tint = if (isBookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            val isReported = currentQ.id in uiState.progress.reportedQuestionIds
+                            IconButton(
+                                onClick = {
+                                    selectedReportReason = "Wrong Answer"
+                                    reportNote = ""
+                                    showReportDialog = true
+                                },
+                                modifier = Modifier.testTag("practice_report_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Flag,
+                                    contentDescription = "Report incorrect question",
+                                    tint = if (isReported) WrongRed else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(
+                                onClick = { onToggleBookmark(currentQ.id) },
+                                modifier = Modifier.testTag("practice_bookmark_btn")
+                            ) {
+                                Icon(
+                                    imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                                    contentDescription = "Toggle bookmark",
+                                    tint = if (isBookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
 
@@ -487,5 +558,81 @@ fun QuestionPracticeScreen(
                 }
             }
         }
+    }
+
+    if (showReportDialog && currentQ != null) {
+        val reasons = listOf("Wrong Answer", "Typo / Translation", "Outdated Fact", "Duplicate Question")
+        AlertDialog(
+            onDismissRequest = { showReportDialog = false },
+            title = { Text("Report Question (${currentQ.id})") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Help improve accuracy. Your report is saved locally on this device and can optionally be emailed to ${AppConfig.DEVELOPER_NAME}.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    reasons.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            pair.forEach { reason ->
+                                FilterChip(
+                                    selected = selectedReportReason == reason,
+                                    onClick = { selectedReportReason = reason },
+                                    label = { Text(reason, maxLines = 1) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = reportNote,
+                        onValueChange = { reportNote = it },
+                        label = { Text("Optional details / source") },
+                        singleLine = false,
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            onReportQuestion(currentQ.id, selectedReportReason, reportNote)
+                            showReportDialog = false
+                            val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                data = Uri.parse("mailto:${AppConfig.SUPPORT_EMAIL}")
+                                putExtra(Intent.EXTRA_SUBJECT, "Jharkhand GK Question Report: ${currentQ.id}")
+                                putExtra(
+                                    Intent.EXTRA_TEXT,
+                                    "Question ID: ${currentQ.id}\nReason: $selectedReportReason\nNotes: $reportNote\nQuestion: ${currentQ.questionEn}"
+                                )
+                            }
+                            runCatching { context.startActivity(emailIntent) }
+                            scope.launch { snackbarHostState.showSnackbar("Report saved locally for ${currentQ.id}.") }
+                        }
+                    ) {
+                        Text("Save & Email")
+                    }
+                    AppPrimaryButton(
+                        text = "Save Report",
+                        onClick = {
+                            onReportQuestion(currentQ.id, selectedReportReason, reportNote)
+                            showReportDialog = false
+                            scope.launch { snackbarHostState.showSnackbar("Report saved offline for ${currentQ.id}.") }
+                        },
+                        modifier = Modifier.testTag("practice_submit_report_btn")
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReportDialog = false }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
     }
 }

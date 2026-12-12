@@ -50,6 +50,7 @@ data class ActiveQuizState(
     val markedForReview: Set<String> = emptySet(),
     val totalDurationSeconds: Int = 600,
     val remainingSeconds: Int = 600,
+    val endTimeMillis: Long = 0L,
     val negativeMarkingEnabled: Boolean = true,
     val isFinished: Boolean = false
 ) {
@@ -64,6 +65,7 @@ data class PracticeSessionState(
     val selectedSection: QuestionSection? = null,
     val selectedExamType: String? = null,
     val selectedDate: String? = null,
+    val searchQuery: String = "",
     val isRandomOrder: Boolean = false,
     val questions: List<Question> = emptyList(),
     val currentIndex: Int = 0,
@@ -114,7 +116,8 @@ class AppViewModel(
     private val studyRepository: StudyRepository,
     private val userProgressRepository: UserProgressRepository,
     private val questionSyncManager: QuestionSyncManager,
-    val adMobManager: AdMobManager
+    val adMobManager: AdMobManager,
+    private val clockProvider: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
     private val _questions = MutableStateFlow<List<Question>>(emptyList())
@@ -209,6 +212,7 @@ class AppViewModel(
             section = currentPractice.selectedSection,
             examType = currentPractice.selectedExamType,
             questionDate = currentPractice.selectedDate,
+            searchQuery = currentPractice.searchQuery,
             randomOrder = currentPractice.isRandomOrder
         )
     }
@@ -292,7 +296,13 @@ class AppViewModel(
         viewModelScope.launch { userProgressRepository.setUnlockedRevisionBonus(true) }
     }
 
-    // --- Practice Mode (supports Subject, Difficulty, Excel Section, Exam Type, Date & Random Mode) ---
+    fun reportQuestion(questionId: String, reason: String, note: String = "") {
+        viewModelScope.launch {
+            userProgressRepository.saveQuestionReport(questionId, reason, note)
+        }
+    }
+
+    // --- Practice Mode (supports Subject, Difficulty, Excel Section, Exam Type, Date, Search & Random Mode) ---
 
     fun startPractice(
         subjectId: SubjectId? = null,
@@ -300,16 +310,19 @@ class AppViewModel(
         section: QuestionSection? = null,
         examType: String? = null,
         questionDate: String? = null,
+        searchQuery: String = "",
         randomOrder: Boolean = false
     ) {
         val all = _questions.value
+        val normalizedQuery = searchQuery.trim().lowercase()
         val filtered = all.filter { q ->
             (subjectId == null || q.subjectId == subjectId) &&
                 (difficulty == null || q.difficultyLevel == difficulty) &&
                 (section == null || q.sectionType == section) &&
                 (examType == null || q.examType.equals(examType, ignoreCase = true) ||
                     q.examCategory.equals(examType, ignoreCase = true)) &&
-                (questionDate == null || q.questionDate == questionDate)
+                (questionDate == null || q.questionDate == questionDate) &&
+                (normalizedQuery.isEmpty() || matchesSearchQuery(q, normalizedQuery))
         }
         val ordered = if (randomOrder) filtered.shuffled() else filtered
         _practiceState.value = PracticeSessionState(
@@ -318,10 +331,24 @@ class AppViewModel(
             selectedSection = section,
             selectedExamType = examType,
             selectedDate = questionDate,
+            searchQuery = searchQuery,
             isRandomOrder = randomOrder,
             questions = ordered,
             currentIndex = 0,
             revealedAnswers = emptyMap()
+        )
+    }
+
+    fun updatePracticeSearchQuery(query: String) {
+        val current = _practiceState.value
+        startPractice(
+            subjectId = current.selectedSubject,
+            difficulty = current.selectedDifficulty,
+            section = current.selectedSection,
+            examType = current.selectedExamType,
+            questionDate = current.selectedDate,
+            searchQuery = query,
+            randomOrder = current.isRandomOrder
         )
     }
 
@@ -333,8 +360,20 @@ class AppViewModel(
             section = current.selectedSection,
             examType = current.selectedExamType,
             questionDate = current.selectedDate,
+            searchQuery = current.searchQuery,
             randomOrder = true
         )
+    }
+
+    private fun matchesSearchQuery(q: Question, query: String): Boolean {
+        return q.questionEn.lowercase().contains(query) ||
+            q.questionHi.lowercase().contains(query) ||
+            q.topic.lowercase().contains(query) ||
+            q.subject.lowercase().contains(query) ||
+            q.examCategory.lowercase().contains(query) ||
+            (q.examType?.lowercase()?.contains(query) == true) ||
+            (q.examName?.lowercase()?.contains(query) == true) ||
+            q.id.lowercase().contains(query)
     }
 
     fun selectPracticeOption(question: Question, optionIndex: Int) {
@@ -397,6 +436,7 @@ class AppViewModel(
 
         val negEnabled = uiState.value.preferences.negativeMarkingEnabled && mode != QuizMode.BOOKMARK_QUIZ
 
+        val endTimeMs = clockProvider() + (durationSec * 1_000L)
         adMobManager.setActiveTestRunning(true)
         _activeQuiz.value = ActiveQuizState(
             mode = mode,
@@ -409,6 +449,7 @@ class AppViewModel(
             markedForReview = emptySet(),
             totalDurationSeconds = durationSec,
             remainingSeconds = durationSec,
+            endTimeMillis = endTimeMs,
             negativeMarkingEnabled = negEnabled,
             isFinished = false
         )
@@ -416,18 +457,38 @@ class AppViewModel(
         return true
     }
 
+    /**
+     * Reconciles active quiz remaining time against real clock after backgrounding/resume
+     * and auto-submits immediately if the exam deadline elapsed while backgrounded.
+     */
+    fun syncQuizTimerWithClock() {
+        val current = _activeQuiz.value ?: return
+        if (current.isFinished || current.endTimeMillis <= 0L) return
+        val remainingMs = current.endTimeMillis - clockProvider()
+        val remainingSec = ((remainingMs + 999L) / 1_000L).toInt().coerceAtLeast(0)
+        if (remainingSec <= 0) {
+            _activeQuiz.update { it?.copy(remainingSeconds = 0) }
+            submitActiveQuiz()
+        } else if (remainingSec != current.remainingSeconds) {
+            _activeQuiz.update { it?.copy(remainingSeconds = remainingSec) }
+        }
+    }
+
     private fun startQuizTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
             while (true) {
-                delay(1_000L)
+                delay(500L)
                 val current = _activeQuiz.value ?: break
                 if (current.isFinished) break
-                if (current.remainingSeconds <= 1) {
+                val remainingMs = current.endTimeMillis - clockProvider()
+                val remainingSec = ((remainingMs + 999L) / 1_000L).toInt().coerceAtLeast(0)
+                if (remainingSec <= 0) {
+                    _activeQuiz.update { it?.copy(remainingSeconds = 0) }
                     submitActiveQuiz()
                     break
-                } else {
-                    _activeQuiz.update { it?.copy(remainingSeconds = it.remainingSeconds - 1) }
+                } else if (remainingSec != current.remainingSeconds) {
+                    _activeQuiz.update { it?.copy(remainingSeconds = remainingSec) }
                 }
             }
         }

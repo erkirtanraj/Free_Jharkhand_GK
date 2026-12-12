@@ -39,6 +39,20 @@ class SharedPrefsUserProgressRepository(
         _progressFlow.value = current.copy(bookmarkedQuestionIds = updated)
     }
 
+    override suspend fun saveQuestionReport(questionId: String, reason: String, note: String) {
+        val current = _progressFlow.value
+        val updatedIds = current.reportedQuestionIds + questionId
+        val existingEntries = prefs.getStringSet(KEY_REPORT_LOG, emptySet()).orEmpty().toMutableSet()
+        val sanitizedNote = note.trim().replace("|", "/")
+        val entry = "$questionId|${reason.trim()}|$sanitizedNote|${System.currentTimeMillis()}"
+        existingEntries.add(entry)
+        prefs.edit()
+            .putStringSet(KEY_REPORTED_IDS, updatedIds)
+            .putStringSet(KEY_REPORT_LOG, existingEntries)
+            .apply()
+        _progressFlow.value = current.copy(reportedQuestionIds = updatedIds)
+    }
+
     override suspend fun recordPracticeAnswer(questionId: String, isCorrect: Boolean) {
         val current = _progressFlow.value
         val correctSet = current.correctQuestionIds.toMutableSet()
@@ -184,6 +198,7 @@ class SharedPrefsUserProgressRepository(
             bookmarkedQuestionIds = prefs.getStringSet(KEY_BOOKMARKS, emptySet()).orEmpty().toSet(),
             correctQuestionIds = prefs.getStringSet(KEY_CORRECT_IDS, emptySet()).orEmpty().toSet(),
             wrongQuestionIds = prefs.getStringSet(KEY_WRONG_IDS, emptySet()).orEmpty().toSet(),
+            reportedQuestionIds = prefs.getStringSet(KEY_REPORTED_IDS, emptySet()).orEmpty().toSet(),
             quizHistory = history,
             currentStreakDays = prefs.getInt(KEY_CURRENT_STREAK, 0),
             longestStreakDays = prefs.getInt(KEY_LONGEST_STREAK, 0),
@@ -204,6 +219,8 @@ class SharedPrefsUserProgressRepository(
         private const val KEY_BOOKMARKS = "bookmarks"
         private const val KEY_CORRECT_IDS = "correct_ids"
         private const val KEY_WRONG_IDS = "wrong_ids"
+        private const val KEY_REPORTED_IDS = "reported_question_ids"
+        private const val KEY_REPORT_LOG = "reported_question_log"
         private const val KEY_QUIZ_HISTORY = "quiz_history_json"
         private const val KEY_CURRENT_STREAK = "current_streak"
         private const val KEY_LONGEST_STREAK = "longest_streak"

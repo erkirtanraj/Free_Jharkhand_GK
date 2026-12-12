@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.widgets.AppDesignTokens
+import com.google.android.gms.ads.nativead.AdChoicesView
+import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import kotlinx.coroutines.delay
@@ -70,8 +72,10 @@ fun AdaptiveBannerAdSlot(
 ) {
     val managerStatus = adMobManager?.status?.collectAsStateWithLifecycle()?.value
     val isAllowedByPolicy = canShowAds &&
-        (adMobManager?.canShowBanner() ?: true) &&
-        (managerStatus?.canRequestAds != false)
+        adMobManager != null &&
+        managerStatus?.canRequestAds == true &&
+        managerStatus.sdkInitialized &&
+        adMobManager.canShowBanner()
 
     if (!isAllowedByPolicy) return
 
@@ -89,8 +93,7 @@ fun AdaptiveBannerAdSlot(
         val availableWidthDp = (maxWidth.value.toInt() - 16).coerceAtLeast(280)
 
         val adView = remember(context, adMobManager, availableWidthDp) {
-            val manager = adMobManager ?: AdMobManager(context.applicationContext)
-            manager.createAndLoadBannerAdView(
+            adMobManager.createAndLoadBannerAdView(
                 context = context,
                 adWidthDp = availableWidthDp,
                 onAdLoaded = {
@@ -103,35 +106,22 @@ fun AdaptiveBannerAdSlot(
             )
         }
 
-        val createdWhileSdkInitialized = remember(adView) {
-            managerStatus?.sdkInitialized == true
-        }
-
-        // Fast retry (8s) on load failure, or trigger load once if SDK finishes initializing after AdView creation
-        LaunchedEffect(adView, failedCount, managerStatus?.sdkInitialized) {
-            if (adView == null || isLoaded) return@LaunchedEffect
-            val manager = adMobManager ?: AdMobManager(context.applicationContext)
-            when {
-                failedCount > 0 -> {
-                    delay(8_000L)
-                    if (!isLoaded) {
-                        manager.reloadBannerAdView(adView)
-                    }
-                }
-                !createdWhileSdkInitialized && managerStatus?.sdkInitialized == true -> {
-                    manager.reloadBannerAdView(adView)
-                }
+        // Fast retry (8s) on load failure while consent & policy allow banners
+        LaunchedEffect(adView, failedCount) {
+            if (adView == null || isLoaded || failedCount == 0) return@LaunchedEffect
+            delay(8_000L)
+            if (!isLoaded) {
+                adMobManager.reloadBannerAdView(adView)
             }
         }
 
         // Periodic 30-second refresh loop while foregrounded & resumed
         LaunchedEffect(adView, lifecycleOwner, adMobManager) {
             if (adView == null) return@LaunchedEffect
-            val manager = adMobManager ?: AdMobManager(context.applicationContext)
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
                     delay(AdConfig.AD_RELOAD_INTERVAL_MS)
-                    manager.reloadBannerAdView(adView)
+                    adMobManager.reloadBannerAdView(adView)
                 }
             }
         }
@@ -244,7 +234,7 @@ fun NativeAdCardSlot(
     adMobManager: AdMobManager? = LocalAdMobManager.current
 ) {
     val managerStatus = adMobManager?.status?.collectAsStateWithLifecycle()?.value
-    if (nativeAd == null || managerStatus?.isActiveTestRunning == true) return
+    if (nativeAd == null || managerStatus?.canRequestAds != true || managerStatus.isActiveTestRunning) return
 
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val borderColor = MaterialTheme.colorScheme.outlineVariant
@@ -284,10 +274,14 @@ fun NativeAdCardSlot(
                         )
                     }
 
-                    // Top row: Ad badge + Advertiser
+                    // Top row: Ad badge + Advertiser + AdChoicesView
                     val topRow = LinearLayout(ctx).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
                     }
                     val adBadge = TextView(ctx).apply {
                         text = adLabel
@@ -305,10 +299,22 @@ fun NativeAdCardSlot(
                         setTextColor(onSurfaceVariantColor)
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
-                        setPadding(dp(8), 0, 0, 0)
+                        setPadding(dp(8), 0, dp(8), 0)
+                        layoutParams = LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1f
+                        )
+                    }
+                    val adChoices = AdChoicesView(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
                     }
                     topRow.addView(adBadge)
                     topRow.addView(advertiserTv)
+                    topRow.addView(adChoices)
                     rootColumn.addView(topRow)
 
                     // Middle row: Icon + Headline & Body
@@ -351,6 +357,19 @@ fun NativeAdCardSlot(
                     contentRow.addView(textColumn)
                     rootColumn.addView(contentRow)
 
+                    // Native MediaView (renders image/video creatives cleanly when provided)
+                    val nativeMediaView = MediaView(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            dp(160)
+                        ).apply {
+                            topMargin = dp(4)
+                            bottomMargin = dp(8)
+                        }
+                        visibility = android.view.View.GONE
+                    }
+                    rootColumn.addView(nativeMediaView)
+
                     // Call-to-action button
                     val ctaBtn = Button(ctx).apply {
                         isAllCaps = false
@@ -373,9 +392,11 @@ fun NativeAdCardSlot(
 
                     addView(rootColumn)
                     this.advertiserView = advertiserTv
+                    this.adChoicesView = adChoices
                     this.iconView = iconIv
                     this.headlineView = headlineTv
                     this.bodyView = bodyTv
+                    this.mediaView = nativeMediaView
                     this.callToActionView = ctaBtn
                 }
             },
@@ -384,6 +405,7 @@ fun NativeAdCardSlot(
                 val bodyTv = adView.bodyView as? TextView
                 val advertiserTv = adView.advertiserView as? TextView
                 val iconIv = adView.iconView as? ImageView
+                val nativeMediaView = adView.mediaView
                 val ctaBtn = adView.callToActionView as? Button
 
                 headlineTv?.text = nativeAd.headline.orEmpty()
@@ -391,7 +413,7 @@ fun NativeAdCardSlot(
                 bodyTv?.visibility = if (nativeAd.body.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
 
                 advertiserTv?.text = nativeAd.advertiser.orEmpty()
-                advertiserTv?.visibility = if (nativeAd.advertiser.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+                advertiserTv?.visibility = if (nativeAd.advertiser.isNullOrBlank()) android.view.View.INVISIBLE else android.view.View.VISIBLE
 
                 val iconDrawable = nativeAd.icon?.drawable
                 if (iconDrawable != null) {
@@ -399,6 +421,14 @@ fun NativeAdCardSlot(
                     iconIv?.visibility = android.view.View.VISIBLE
                 } else {
                     iconIv?.visibility = android.view.View.GONE
+                }
+
+                val mediaContent = nativeAd.mediaContent
+                if (mediaContent != null && nativeMediaView != null) {
+                    nativeMediaView.mediaContent = mediaContent
+                    nativeMediaView.visibility = android.view.View.VISIBLE
+                } else {
+                    nativeMediaView?.visibility = android.view.View.GONE
                 }
 
                 val cta = nativeAd.callToAction

@@ -1,5 +1,6 @@
 package com.example.features.settings
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,8 +23,10 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Sync
@@ -93,6 +96,7 @@ fun SettingsScreen(
     val strings = StringsProvider.forLanguage(lang)
     val context = LocalContext.current
     var showResetDialog by remember { mutableStateOf(false) }
+    var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     var syncUrlDraft by remember(uiState.syncState.remoteBaseUrl) {
         mutableStateOf(uiState.syncState.remoteBaseUrl)
     }
@@ -337,9 +341,19 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (uiState.adStatus.privacyOptionsRequired) {
+                        "Privacy Options Form: Required for your region — manage choices below."
+                    } else {
+                        "Privacy Options Form: Optional in your region — review anytime below."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "AdMob banners, native ads, rewarded/rewarded-interstitial transitions, interstitials, and app-open ads are active with UMP consent support.",
+                    text = "Ads are initialized strictly after Google UMP consent allows it. Splash, onboarding, and active timed quizzes remain 100% ad-free.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -355,6 +369,42 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("settings_privacy_consent_btn")
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                AppSecondaryButton(
+                    text = "View Privacy Policy",
+                    onClick = { showPrivacyPolicyDialog = true },
+                    leadingIcon = Icons.Filled.Policy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_privacy_policy_btn")
+                )
+            }
+
+            // Support & Feedback Block (AK Infotek Services)
+            SettingsSectionCard(title = "Support & Feedback", icon = Icons.Filled.Email) {
+                Text(
+                    text = "Developed by ${AppConfig.DEVELOPER_NAME}. Report content issues, suggest new Jharkhand GK topics, or request support.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                AppSecondaryButton(
+                    text = "Contact Developer (${AppConfig.SUPPORT_EMAIL})",
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_SENDTO).apply {
+                            data = Uri.parse("mailto:${AppConfig.SUPPORT_EMAIL}")
+                            putExtra(Intent.EXTRA_SUBJECT, "Free Jharkhand GK v${AppConfig.APP_VERSION} Feedback")
+                        }
+                        val opened = runCatching { context.startActivity(intent); true }.getOrDefault(false)
+                        if (!opened) {
+                            scope.launch { snackbarHostState.showSnackbar("Email us at ${AppConfig.SUPPORT_EMAIL}") }
+                        }
+                    },
+                    leadingIcon = Icons.Filled.Email,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_contact_dev_btn")
                 )
             }
 
@@ -378,7 +428,7 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(strings.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "Version ${AppConfig.APP_VERSION} • Offline Engine & Phase 2 Roadmap",
+                            text = "Version ${AppConfig.APP_VERSION} • ${AppConfig.DEVELOPER_NAME}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -428,6 +478,46 @@ fun SettingsScreen(
 
             AdaptiveBannerAdSlot(adLabel = strings.adLabel)
         }
+    }
+
+    if (showPrivacyPolicyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyPolicyDialog = false },
+            title = { Text("Privacy Policy — Free Jharkhand GK") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Developer: ${AppConfig.DEVELOPER_NAME} (${AppConfig.SUPPORT_EMAIL})",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "1. No Developer Account Required: AK Infotek Services does not require registration, login, or collection of your name, email, or phone number on our servers.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "2. Local Offline Storage: Quiz attempts, bookmarks, reported questions, language, and theme preferences are stored strictly on your device.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "3. Optional Question Sync: When you configure a public HTTPS CSV/JSON URL in Settings, the app fetches question updates over HTTPS and validates them locally without uploading personal data.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "4. Google AdMob & UMP Data Safety: This app integrates the Google Mobile Ads SDK and Google User Messaging Platform (UMP) SDK. Subject to your UMP consent choices, Google may collect and process device identifiers (including Android Advertising ID), IP-derived approximate location, app interaction events, crash/diagnostic telemetry, and ad performance metrics for ad delivery, fraud prevention, and measurement. Ads are never initialized or requested before UMP allows it. You can review or revoke consent anytime under 'Manage Ad Consent Options'.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrivacyPolicyDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
     }
 
     if (showResetDialog) {

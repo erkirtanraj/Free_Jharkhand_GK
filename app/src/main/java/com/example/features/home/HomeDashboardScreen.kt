@@ -33,16 +33,26 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -74,12 +84,16 @@ import com.example.widgets.MetricChipTile
 import com.example.widgets.SectionHeaderRow
 import com.example.widgets.subjectIconFor
 
+import com.example.core.DateUtils
+import com.example.models.QuizAttempt
+
 @Composable
 fun HomeDashboardScreen(
     uiState: MainUiState,
     onLanguageChange: (AppLanguage) -> Unit,
     onStartQuiz: (QuizMode, SubjectId?) -> Unit,
     onOpenPractice: (SubjectId?) -> Unit,
+    onSearchQuestions: (String) -> Unit,
     onOpenJharkhandGk: () -> Unit,
     onOpenHistoryPyq: () -> Unit,
     onOpenDailyQuestions: () -> Unit,
@@ -90,11 +104,13 @@ fun HomeDashboardScreen(
     onOpenNotes: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenAttemptReview: (QuizAttempt) -> Unit,
     onOpenSettings: () -> Unit,
     contentPadding: PaddingValues
 ) {
     val lang = uiState.preferences.language
     val strings = StringsProvider.forLanguage(lang)
+    var searchDraft by remember { mutableStateOf("") }
 
     LazyColumn(
         modifier = Modifier
@@ -147,6 +163,61 @@ fun HomeDashboardScreen(
                     }
                 }
             }
+        }
+
+        // Bilingual Search Questions Bar
+        item {
+            OutlinedTextField(
+                value = searchDraft,
+                onValueChange = { searchDraft = it },
+                placeholder = {
+                    Text(
+                        text = StringsProvider.pickInline(
+                            lang,
+                            "प्रश्न खोजें (हिन्दी / English)...",
+                            "Search ${uiState.allQuestions.size} Jharkhand GK questions..."
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = "Search questions",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                trailingIcon = {
+                    if (searchDraft.isNotBlank()) {
+                        IconButton(
+                            onClick = {
+                                onSearchQuestions(searchDraft.trim())
+                                searchDraft = ""
+                            },
+                            modifier = Modifier.testTag("home_search_submit_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ChevronRight,
+                                contentDescription = "Go to search results",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = AppDesignTokens.BlockShape,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        onSearchQuestions(searchDraft.trim())
+                        searchDraft = ""
+                    }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_search_input")
+            )
         }
 
         // Hero Jharkhand Banner + Daily Quiz CTA
@@ -278,6 +349,106 @@ fun HomeDashboardScreen(
                     accentColor = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+
+        // Study Progress, Continue Learning & Recent Activity (strictly from real user data)
+        item {
+            val totalQuestions = uiState.allQuestions.size.coerceAtLeast(1)
+            val solvedCount = uiState.totalSolved
+            val masteredCount = uiState.progress.correctQuestionIds.size
+            val progressRatio = (masteredCount.toFloat() / totalQuestions.toFloat()).coerceIn(0f, 1f)
+            val recentAttempt = uiState.progress.quizHistory.firstOrNull()
+
+            AppBlockSurface(modifier = Modifier.testTag("home_continue_learning_card")) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = StringsProvider.pickInline(lang, "अध्ययन प्रगति", "Study Progress"),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "$masteredCount / ${uiState.allQuestions.size} mastered",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { progressRatio },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                if (recentAttempt != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenAttemptReview(recentAttempt) }
+                            .testTag("home_recent_activity_row"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Recent: ${if (lang == AppLanguage.HINDI) recentAttempt.titleHi else recentAttempt.titleEn}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${recentAttempt.correctCount}/${recentAttempt.totalQuestions} correct (${recentAttempt.accuracyPercent}%) • ${DateUtils.formatTimestamp(recentAttempt.timestampMillis)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = "Review recent quiz",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenPractice(null) }
+                            .testTag("home_continue_practice_row"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (solvedCount > 0) {
+                                    StringsProvider.pickInline(lang, "अभ्यास जारी रखें", "Continue Learning")
+                                } else {
+                                    StringsProvider.pickInline(lang, "अपना पहला अभ्यास शुरू करें", "Start Your First Practice")
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "$solvedCount questions attempted • ${uiState.allQuestions.size} available offline",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = "Continue learning",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
 
