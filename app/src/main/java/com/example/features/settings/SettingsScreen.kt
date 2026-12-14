@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,25 +14,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Rule
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -41,6 +50,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +68,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.AppConfig
 import com.example.localization.StringsProvider
@@ -70,10 +81,14 @@ import com.example.ui.theme.AccentRoyalPlum
 import com.example.ui.theme.AccentTeal
 import com.example.ui.theme.WrongRed
 import com.example.widgets.AppBlockSurface
+import com.example.widgets.AppCompactBlockTile
 import com.example.widgets.AppDesignTokens
 import com.example.widgets.AppIconBadge
 import com.example.widgets.AppPrimaryButton
 import com.example.widgets.AppSecondaryButton
+import com.example.widgets.MetricChipTile
+import com.example.widgets.blockBorderColor
+import com.example.widgets.blockFillColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,6 +101,8 @@ fun SettingsScreen(
     canRequestAds: Boolean = false,
     isPrivacyOptionsRequired: Boolean = false,
     onOpenPrivacyOptions: ((String) -> Unit) -> Unit = {},
+    onOpenBookmarks: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (AppThemeMode) -> Unit,
     onNegativeMarkingChange: (Boolean) -> Unit,
@@ -165,6 +182,136 @@ fun SettingsScreen(
                 .testTag("settings_screen"),
             verticalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
         ) {
+            // Streak, Accuracy & Solved Stats Strip (Moved from Home Screen)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_stats_strip"),
+                horizontalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
+            ) {
+                MetricChipTile(
+                    icon = Icons.Filled.LocalFireDepartment,
+                    value = "${uiState.progress.currentStreakDays}",
+                    label = strings.streakLabel,
+                    accentColor = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricChipTile(
+                    icon = Icons.Filled.TrackChanges,
+                    value = "${uiState.overallAccuracyPercent}%",
+                    label = strings.accuracyLabel,
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricChipTile(
+                    icon = Icons.Filled.CheckCircle,
+                    value = "${uiState.totalSolved}",
+                    label = strings.solvedLabel,
+                    accentColor = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Bookmarks & Quiz History Shortcuts (Moved from Home Screen)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppDesignTokens.BlockSpacing)
+            ) {
+                AppCompactBlockTile(
+                    title = "${strings.bookmarksTitle} (${uiState.progress.bookmarkedQuestionIds.size})",
+                    icon = Icons.Filled.Bookmark,
+                    accentColor = MaterialTheme.colorScheme.secondary,
+                    onClick = onOpenBookmarks,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("settings_bookmarks_chip")
+                )
+                AppCompactBlockTile(
+                    title = "${strings.historyTitle} (${uiState.progress.quizHistory.size})",
+                    icon = Icons.Filled.History,
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    onClick = onOpenHistory,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("settings_history_chip")
+                )
+            }
+
+            // Excel Question Bank Quick Sync Status Card (Moved from Home Screen)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AppDesignTokens.MetricTileHeight)
+                    .testTag("settings_sync_status_card"),
+                shape = AppDesignTokens.BlockShape,
+                color = blockFillColor(AccentIndigo, intensity = 0.13f),
+                tonalElevation = 1.dp,
+                border = BorderStroke(
+                    AppDesignTokens.BlockBorderWidth,
+                    blockBorderColor(AccentIndigo, alpha = 0.36f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AppIconBadge(
+                            icon = Icons.Filled.CloudDone,
+                            contentDescription = "Question bank status",
+                            accentColor = AccentIndigo
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Excel Bank v${uiState.syncState.localVersion} • ${uiState.allQuestions.size} Active Qs",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = uiState.syncState.statusMessage,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = {
+                            onSyncNow { msg ->
+                                scope.launch { snackbarHostState.showSnackbar(msg) }
+                            }
+                        },
+                        enabled = !uiState.syncState.isSyncing,
+                        modifier = Modifier.testTag("settings_quick_sync_btn")
+                    ) {
+                        if (uiState.syncState.isSyncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Sync,
+                                contentDescription = "Sync question bank",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
             // Language Block
             SettingsSectionCard(
                 title = strings.languageSetting,

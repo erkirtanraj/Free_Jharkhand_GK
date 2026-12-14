@@ -13,30 +13,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HistoryEdu
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,17 +56,12 @@ import com.example.models.SubjectId
 import com.example.providers.MainUiState
 import com.example.ui.theme.AccentIndigo
 import com.example.ui.theme.AccentRoyalPlum
-import com.example.widgets.AppCompactBlockTile
 import com.example.widgets.AppDesignTokens
 import com.example.widgets.AppFeatureBannerBlock
 import com.example.widgets.AppGridBlockTile
-import com.example.widgets.AppIconBadge
 import com.example.widgets.AppPrimaryButton
 import com.example.widgets.LanguageSelectorPill
-import com.example.widgets.MetricChipTile
 import com.example.widgets.SectionHeaderRow
-import com.example.widgets.blockBorderColor
-import com.example.widgets.blockFillColor
 import com.example.widgets.subjectIconFor
 
 @Composable
@@ -90,12 +75,9 @@ fun HomeDashboardScreen(
     onOpenHistoryPyq: () -> Unit,
     onOpenDailyQuestions: () -> Unit,
     onOpenExamWise: () -> Unit,
-    onSyncNow: () -> Unit,
     onOpenSubjects: () -> Unit,
     onOpenMockHub: () -> Unit,
     onOpenNotes: () -> Unit,
-    onOpenBookmarks: () -> Unit,
-    onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDistrictMap: () -> Unit = {},
     contentPadding: PaddingValues
@@ -220,10 +202,15 @@ fun HomeDashboardScreen(
                                 )
                             }
                             Text(
-                                text = "${uiState.allQuestions.size} MCQs",
+                                text = StringsProvider.pickInline(
+                                    lang,
+                                    "${QuizMode.DAILY_10.questionCount} रैंडम प्रश्न",
+                                    "${QuizMode.DAILY_10.questionCount} Random MCQs"
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color(0xFFD6F2E0),
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.testTag("daily_quiz_count_badge")
                             )
                         }
 
@@ -256,110 +243,6 @@ fun HomeDashboardScreen(
                                 .fillMaxWidth()
                                 .testTag("start_daily_quiz_button")
                         )
-                    }
-                }
-            }
-        }
-
-        // Streak, Accuracy & Solved Metrics Strip (3 Strictly Equal-Width & Identical-Height Blocks)
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing)
-            ) {
-                MetricChipTile(
-                    icon = Icons.Filled.LocalFireDepartment,
-                    value = "${uiState.progress.currentStreakDays}",
-                    label = strings.streakLabel,
-                    accentColor = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricChipTile(
-                    icon = Icons.Filled.TrackChanges,
-                    value = "${uiState.overallAccuracyPercent}%",
-                    label = strings.accuracyLabel,
-                    accentColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricChipTile(
-                    icon = Icons.Filled.CheckCircle,
-                    value = "${uiState.totalSolved}",
-                    label = strings.solvedLabel,
-                    accentColor = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        // Excel Question Bank Sync Status Block (Identical 74dp height & semantic Indigo-Teal sync fill)
-        item {
-            val syncAccent = AccentIndigo
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(AppDesignTokens.MetricTileHeight)
-                    .testTag("home_sync_status_card"),
-                shape = AppDesignTokens.BlockShape,
-                color = blockFillColor(syncAccent, intensity = 0.13f),
-                tonalElevation = 1.dp,
-                border = BorderStroke(
-                    AppDesignTokens.BlockBorderWidth,
-                    blockBorderColor(syncAccent, alpha = 0.36f)
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppIconBadge(
-                            icon = Icons.Filled.CloudDone,
-                            contentDescription = "Question bank status",
-                            accentColor = syncAccent
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Excel Bank v${uiState.syncState.localVersion} • ${uiState.allQuestions.size} Active Qs",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = uiState.syncState.statusMessage,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = onSyncNow,
-                        enabled = !uiState.syncState.isSyncing,
-                        modifier = Modifier.testTag("home_sync_now_btn")
-                    ) {
-                        if (uiState.syncState.isSyncing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.Sync,
-                                contentDescription = "Sync question bank",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
                     }
                 }
             }
@@ -467,30 +350,6 @@ fun HomeDashboardScreen(
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_mock_card")
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing)
-                ) {
-                    AppCompactBlockTile(
-                        title = "${strings.bookmarksTitle} (${uiState.progress.bookmarkedQuestionIds.size})",
-                        icon = Icons.Filled.Bookmark,
-                        accentColor = MaterialTheme.colorScheme.secondary,
-                        onClick = onOpenBookmarks,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("home_bookmarks_chip")
-                    )
-                    AppCompactBlockTile(
-                        title = "${strings.historyTitle} (${uiState.progress.quizHistory.size})",
-                        icon = Icons.Filled.History,
-                        accentColor = MaterialTheme.colorScheme.primary,
-                        onClick = onOpenHistory,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("home_history_chip")
                     )
                 }
 

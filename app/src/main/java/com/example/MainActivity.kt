@@ -488,16 +488,9 @@ fun JharkhandGkAppRoot(
                                 onOpenHistoryPyq = { navController.navigate(AppRoutes.HISTORY_PYQ) },
                                 onOpenDailyQuestions = { navController.navigate(AppRoutes.DAILY_QUESTIONS) },
                                 onOpenExamWise = { navController.navigate(AppRoutes.EXAM_WISE) },
-                                onSyncNow = {
-                                    viewModel.syncQuestionBankNow(force = true) { msg ->
-                                        scope.launch { snackbarHostState.showSnackbar(msg) }
-                                    }
-                                },
                                 onOpenSubjects = { navigateTab(AppRoutes.SUBJECTS) },
                                 onOpenMockHub = { navigateTab(AppRoutes.MOCKS) },
                                 onOpenNotes = { navigateTab(AppRoutes.NOTES) },
-                                onOpenBookmarks = { navController.navigate(AppRoutes.BOOKMARKS) },
-                                onOpenHistory = { navController.navigate(AppRoutes.HISTORY) },
                                 onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) },
                                 onOpenDistrictMap = { navController.navigate(AppRoutes.DISTRICT_MAP) },
                                 contentPadding = topTabContentPadding
@@ -831,6 +824,8 @@ fun JharkhandGkAppRoot(
                                         cb("Privacy preferences saved locally.")
                                     }
                                 },
+                                onOpenBookmarks = { navController.navigate(AppRoutes.BOOKMARKS) },
+                                onOpenHistory = { navController.navigate(AppRoutes.HISTORY) },
                                 onLanguageChange = viewModel::setLanguage,
                                 onThemeChange = viewModel::setThemeMode,
                                 onNegativeMarkingChange = viewModel::setNegativeMarkingEnabled,

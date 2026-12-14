@@ -61,12 +61,23 @@ class JharkhandGkEngineTest {
     }
 
     @Test
-    fun `daily quiz selection is deterministic for same calendar day`() {
+    fun `daily quiz selection picks 10 unique questions randomly`() {
         val pool = sampleQuestions(40)
-        val set1 = QuizEngine.selectQuestions(pool, QuizMode.DAILY_10, todayKey = "2026-11-19")
-        val set2 = QuizEngine.selectQuestions(pool, QuizMode.DAILY_10, todayKey = "2026-11-19")
+        val set1 = QuizEngine.selectQuestions(
+            pool,
+            QuizMode.DAILY_10,
+            todayKey = "2026-11-19",
+            random = kotlin.random.Random(101)
+        )
+        val set2 = QuizEngine.selectQuestions(
+            pool,
+            QuizMode.DAILY_10,
+            todayKey = "2026-11-19",
+            random = kotlin.random.Random(202)
+        )
         assertEquals(10, set1.size)
-        assertEquals(set1.map { it.id }, set2.map { it.id })
+        assertEquals(10, set1.map { it.id }.toSet().size)
+        assertFalse(set1.map { it.id } == set2.map { it.id })
     }
 
     @Test

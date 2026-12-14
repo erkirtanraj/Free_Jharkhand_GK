@@ -134,13 +134,13 @@ object QuizEngine {
 
     /**
      * Selects random non-repeating questions for a given quiz mode.
-     * Daily Quiz uses a date-based seed so every user gets a consistent curated daily set for that calendar day.
+     * Every quiz session (including Daily GK Quiz) draws a fresh randomized set from the pool.
      */
     fun selectQuestions(
         pool: List<Question>,
         mode: QuizMode,
         subjectFilter: SubjectId? = null,
-        todayKey: String = DateUtils.todayKey(),
+        @Suppress("UNUSED_PARAMETER") todayKey: String = DateUtils.todayKey(),
         random: Random = Random.Default
     ): List<Question> {
         val filtered = if (subjectFilter != null) {
@@ -150,13 +150,8 @@ object QuizEngine {
         }
         if (filtered.isEmpty()) return emptyList()
 
-        val rng = if (mode == QuizMode.DAILY_10) {
-            Random(todayKey.hashCode())
-        } else {
-            random
-        }
         val targetCount = minOf(mode.questionCount, filtered.size)
-        return filtered.shuffled(rng).take(targetCount)
+        return filtered.shuffled(random).take(targetCount)
     }
 
     /**
