@@ -153,8 +153,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         runCatching { enableEdgeToEdge() }
 
-        val appContainer = (application as? JharkhandGkApplication)?.container
-            ?: AppContainer(application)
+        val appContainer = runCatching {
+            (application as? JharkhandGkApplication)?.container
+        }.getOrNull() ?: AppContainer(application)
 
         setContent {
             val appViewModel: AppViewModel = viewModel(

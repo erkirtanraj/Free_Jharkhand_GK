@@ -20,21 +20,27 @@ object AppConfig {
 }
 
 object DateUtils {
-    private val dayKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val displayDateFormat = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+    private val dayKeyFormat = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    }
+    private val displayDateFormat = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat =
+            SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+    }
 
     fun todayKey(nowMillis: Long = System.currentTimeMillis()): String =
-        dayKeyFormat.format(Date(nowMillis))
+        requireNotNull(dayKeyFormat.get()).format(Date(nowMillis))
 
     fun yesterdayKey(nowMillis: Long = System.currentTimeMillis()): String {
         val cal = Calendar.getInstance().apply {
             timeInMillis = nowMillis
             add(Calendar.DAY_OF_YEAR, -1)
         }
-        return dayKeyFormat.format(cal.time)
+        return requireNotNull(dayKeyFormat.get()).format(cal.time)
     }
 
-    fun formatTimestamp(millis: Long): String = displayDateFormat.format(Date(millis))
+    fun formatTimestamp(millis: Long): String =
+        requireNotNull(displayDateFormat.get()).format(Date(millis))
 
     fun formatDuration(totalSeconds: Int): String {
         val mins = totalSeconds / 60

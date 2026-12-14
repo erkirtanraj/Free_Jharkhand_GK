@@ -37,11 +37,13 @@ class AppContainer(application: Application) {
 }
 
 class JharkhandGkApplication : Application() {
-    lateinit var container: AppContainer
-        private set
+    val container: AppContainer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        AppContainer(this)
+    }
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        // Touch container safely without crashing process startup
+        runCatching { container }
     }
 }

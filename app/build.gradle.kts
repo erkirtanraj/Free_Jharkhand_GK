@@ -82,6 +82,12 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+  bundle {
+    language {
+      // App supports instant in-app Hindi / English / Bilingual switching; keep all language resources in base APK
+      enableSplit = false
+    }
+  }
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
