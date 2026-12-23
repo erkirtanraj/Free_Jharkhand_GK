@@ -59,6 +59,7 @@ fun AdaptiveBannerAdSlot(
         canShowAds = status.canRequestAds && status.sdkInitialized,
         adLabel = adLabel,
         docked = docked,
+        bannerAdManager = adMobManager.bannerAdManager,
         modifier = modifier
     )
 }
@@ -73,6 +74,7 @@ fun AdaptiveBannerAdSlot(
     canShowAds: Boolean,
     adLabel: String,
     docked: Boolean = false,
+    bannerAdManager: BannerAdManager? = null,
     modifier: Modifier = Modifier
 ) {
     if (!canShowAds) return
@@ -92,34 +94,54 @@ fun AdaptiveBannerAdSlot(
             (maxWidth.value - 48f).toInt().coerceAtLeast(320)
         }
 
-        val adView = remember(context, availableWidthDp) {
-            runCatching {
-                AdView(context).apply {
-                    adUnitId = AdConfig.bannerAdUnitId
-                    setAdSize(
-                        AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
-                            context,
-                            availableWidthDp
-                        )
-                    )
-                    adListener = object : AdListener() {
-                        override fun onAdLoaded() {
-                            isLoaded = true
-                        }
-
-                        override fun onAdFailedToLoad(error: LoadAdError) {
-                            isLoaded = false
-                            hasFailed = true
-                        }
+        val adView = remember(context, availableWidthDp, bannerAdManager) {
+            if (bannerAdManager != null) {
+                bannerAdManager.createAdaptiveBanner(
+                    context = context,
+                    widthDp = availableWidthDp,
+                    onLoaded = {
+                        isLoaded = true
+                        hasFailed = false
+                    },
+                    onFailed = {
+                        isLoaded = false
+                        hasFailed = true
                     }
-                    loadAd(AdRequest.Builder().build())
-                }
-            }.getOrNull()
+                )
+            } else {
+                runCatching {
+                    AdView(context).apply {
+                        adUnitId = AdConfig.bannerAdUnitId
+                        setAdSize(
+                            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+                                context,
+                                availableWidthDp
+                            )
+                        )
+                        adListener = object : AdListener() {
+                            override fun onAdLoaded() {
+                                isLoaded = true
+                                hasFailed = false
+                            }
+
+                            override fun onAdFailedToLoad(error: LoadAdError) {
+                                isLoaded = false
+                                hasFailed = true
+                            }
+                        }
+                        loadAd(AdRequest.Builder().build())
+                    }
+                }.getOrNull()
+            }
         }
 
-        DisposableEffect(adView) {
+        DisposableEffect(adView, bannerAdManager) {
             onDispose {
-                runCatching { adView?.destroy() }
+                if (bannerAdManager != null) {
+                    bannerAdManager.destroyBanner(adView)
+                } else {
+                    runCatching { adView?.destroy() }
+                }
             }
         }
 
