@@ -26,13 +26,13 @@ class SpreadsheetCsvParserTest {
     }
 
     @Test
-    fun `bundled Jharkhand_GK_Offline csv parses all 2360 active bilingual questions`() {
+    fun `bundled Jharkhand_GK_Offline csv parses all 9433 active bilingual questions`() {
         val csvFile = File(assetsDir(), "Jharkhand_GK_Offline.csv")
         assertTrue("Expected bundled CSV spreadsheet at ${csvFile.absolutePath}", csvFile.isFile)
 
         val questions = SpreadsheetCsvParser.parseQuestions(csvFile.readText(Charsets.UTF_8))
-        assertEquals(2360, questions.size)
-        assertEquals("All Question_IDs must be unique", 2360, questions.map { it.id }.toSet().size)
+        assertEquals(9433, questions.size)
+        assertEquals("All Question_IDs must be unique", 9433, questions.map { it.id }.toSet().size)
 
         val q1 = questions.first { it.id == "JGK-001" }
         assertEquals("geography", q1.subject)
@@ -63,6 +63,16 @@ class SpreadsheetCsvParserTest {
         assertEquals(0, q2360.correctIndex)
         assertTrue(q2360.questionEn.contains("Jharkhand Public Service Commission"))
 
+        val q7013 = questions.first { it.id == "JGK-7013" }
+        assertEquals("geography", q7013.subject)
+        assertEquals(0, q7013.correctIndex)
+        assertTrue(q7013.questionEn.contains("Hazaribagh Wildlife Sanctuary"))
+
+        val q9433 = questions.first { it.id == "JGK-9433" }
+        assertEquals("history", q9433.subject)
+        assertEquals(1, q9433.correctIndex)
+        assertTrue(q9433.questionEn.contains("Albert Ekka"))
+
         questions.forEach { q ->
             assertEquals("Question ${q.id} must have 4 Hindi options", 4, q.optionsHi.size)
             assertEquals("Question ${q.id} must have 4 English options", 4, q.optionsEn.size)
@@ -83,18 +93,18 @@ class SpreadsheetCsvParserTest {
         val dir = assetsDir()
         val manifest = manifestAdapter.fromJson(File(dir, "version.json").readText(Charsets.UTF_8))
         assertNotNull(manifest)
-        assertEquals(2399, manifest!!.total_active_questions)
+        assertEquals(9472, manifest!!.total_active_questions)
 
         val gk = listAdapter.fromJson(File(dir, "jharkhand_gk.json").readText(Charsets.UTF_8)).orEmpty()
         val historyPyq = listAdapter.fromJson(File(dir, "history_pyq.json").readText(Charsets.UTF_8)).orEmpty()
         val daily = listAdapter.fromJson(File(dir, "daily_question.json").readText(Charsets.UTF_8)).orEmpty()
         val examType = listAdapter.fromJson(File(dir, "exam_type.json").readText(Charsets.UTF_8)).orEmpty()
 
-        assertEquals(2360, gk.size)
+        assertEquals(9433, gk.size)
         assertEquals(18, historyPyq.size)
         assertEquals(10, daily.size)
         assertEquals(11, examType.size)
-        assertEquals(2399, gk.size + historyPyq.size + daily.size + examType.size)
+        assertEquals(9472, gk.size + historyPyq.size + daily.size + examType.size)
     }
 
     @Test

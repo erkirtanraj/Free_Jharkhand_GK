@@ -84,7 +84,7 @@ class HttpsQuestionFetcher : RemoteQuestionFetcher {
     companion object {
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 15_000
-        private const val MAX_PAYLOAD_BYTES = 15 * 1024 * 1024 // 15 MB
+        private const val MAX_PAYLOAD_BYTES = 30 * 1024 * 1024 // 30 MB
         private const val MAX_REDIRECTS = 3
     }
 }
@@ -390,17 +390,32 @@ class QuestionSyncManager(
             }
         }.getOrNull()
 
-        val hasCachedCsv = runCatching { File(cacheDir, CACHED_SPREADSHEET_CSV).exists() }.getOrDefault(false)
-        val hasCachedJson = runCatching { File(cacheDir, "jharkhand_gk.json").exists() }.getOrDefault(false)
-        val hasRemoteCache = runCatching { prefs.getBoolean(KEY_HAS_REMOTE_CACHE, false) }.getOrDefault(false) &&
-            (hasCachedCsv || hasCachedJson)
+        val bundledVersion = bundledManifest?.version ?: 1
+        val cachedCsvFile = File(cacheDir, CACHED_SPREADSHEET_CSV)
+        val cachedJsonFile = File(cacheDir, "jharkhand_gk.json")
+        val hasCachedFiles = runCatching { cachedCsvFile.exists() || cachedJsonFile.exists() }.getOrDefault(false)
+        val storedVersion = runCatching { prefs.getInt(KEY_LOCAL_VERSION, bundledVersion) }
+            .getOrDefault(bundledVersion)
+        val hasRemoteCachePref = runCatching { prefs.getBoolean(KEY_HAS_REMOTE_CACHE, false) }.getOrDefault(false)
 
-        val localVersion = if (hasRemoteCache) {
-            runCatching { prefs.getInt(KEY_LOCAL_VERSION, bundledManifest?.version ?: 1) }
-                .getOrDefault(bundledManifest?.version ?: 1)
+        // If the updated app bundles a newer question bank than an older cached sync, drop the stale cache.
+        val hasRemoteCache = if (hasRemoteCachePref && hasCachedFiles && storedVersion < bundledVersion) {
+            runCatching {
+                cachedCsvFile.delete()
+                REQUIRED_SECTION_FILES.values.forEach { File(cacheDir, it).delete() }
+                File(cacheDir, "version.json").delete()
+                prefs.edit()
+                    .putInt(KEY_LOCAL_VERSION, bundledVersion)
+                    .putString(KEY_LAST_UPDATED_DATE, bundledManifest?.last_updated ?: "")
+                    .putBoolean(KEY_HAS_REMOTE_CACHE, false)
+                    .apply()
+            }
+            false
         } else {
-            bundledManifest?.version ?: 1
+            hasRemoteCachePref && hasCachedFiles
         }
+
+        val localVersion = if (hasRemoteCache) storedVersion else bundledVersion
         val lastUpdated = if (hasRemoteCache) {
             runCatching { prefs.getString(KEY_LAST_UPDATED_DATE, bundledManifest?.last_updated ?: "") }
                 .getOrNull().orEmpty()
